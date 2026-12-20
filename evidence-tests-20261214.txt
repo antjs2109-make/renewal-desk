@@ -1,0 +1,104 @@
+# Renewal Desk — test + build evidence
+# node v26.15.0 · 2026-12-14 01:52 KST
+
+✔ parseNumber handles register formatting (0.95944ms)
+✔ parseRate reads percent and fraction forms (0.17614ms)
+✔ parseFlag only accepts explicit words (0.16237ms)
+✔ parseDate normalises the three separators and rejects nonsense (3.11593ms)
+✔ normalizeContract lists every rule input it could not read (2.53038ms)
+✔ normalizeContract gives a stable id when the register has none (0.12317ms)
+✔ dedupeContracts keeps the first of an exact repeat (0.22112ms)
+✔ description carries the score, every hit with its formula and the checklist (6.62295ms)
+✔ an unevaluated rule is described as skipped, with the missing field named (0.62139ms)
+✔ ADF is a valid doc with a bullet list per hit and no empty paragraphs (4.01362ms)
+✔ the issue draft is trimmed, labelled and dated (0.63403ms)
+✔ dedupe labels are stable and URL-safe (0.10689ms)
+✔ manifest parses and declares the three contest surfaces (0.6931ms)
+✔ rovo:mcp name and tool keys stay inside the documented limits (0.13943ms)
+✔ every action resolves to a function handler that the code exports (0.12694ms)
+✔ actions declare the inputs their handlers read (0.71249ms)
+✔ UI modules point at a resource that exists, and the resolver is a function (0.27826ms)
+✔ scopes are the minimum set: read both products, write only Jira issues (0.11791ms)
+✔ app.rovo metadata is present and inside its limits (0.16958ms)
+✔ runtime matches the Forge node runtime and stays small (0.0944ms)
+✔ list tool returns the worst renewals inside the window, with days left (3.23957ms)
+✔ list tool filters by grade and clamps silly windows (0.76225ms)
+✔ risk tool explains one contract rule by rule (0.57927ms)
+✔ risk tool asks for an id when it has none (0.38725ms)
+✔ create tool reports the new issue, and the existing one on the second try (1.66152ms)
+✔ create tool explains a missing project instead of failing silently (0.18476ms)
+✔ stripTags keeps the text and decodes the entities Confluence writes (2.24392ms)
+✔ headerToField maps English and Korean headers (0.46519ms)
+✔ parseTables finds every table on the page (0.7792ms)
+✔ the register table wins over a layout table above it (5.7396ms)
+✔ a page without a table says so instead of returning an empty register (0.17699ms)
+✔ unrecognised headers are rejected with the header list (0.19447ms)
+✔ missing columns are listed, and the rows still load (0.15158ms)
+✔ R1 boundary: 7 / 30 / 60 days (2.23407ms)
+✔ R1 marks an overdue notice deadline as a hit, not a negative number (0.30377ms)
+✔ R2 boundaries: 5% / 10% / 20% and a price drop (0.39112ms)
+✔ R3: 2x and 3x term extensions (0.22113ms)
+✔ R5 counts penalty in months of the current price (0.47631ms)
+✔ R6 needs sole source AND zero alternatives (0.20705ms)
+✔ R7 needs two incident issues (0.65461ms)
+✔ missing input is reported, never scored as safe (0.46476ms)
+✔ score is the plain sum of the rules and never exceeds 100 (0.61474ms)
+✔ grades follow the thresholds (0.42294ms)
+✔ sorting puts warnings first, then score, then the nearest deadline (0.25248ms)
+✔ summarize counts what the dashboard header shows (0.27527ms)
+✔ the same contract always produces the same score (determinism) (0.36383ms)
+✔ first run shows the eight sample contracts with a spread of grades (3.08999ms)
+✔ two hand-checked contracts score exactly as worked out on paper (0.74361ms)
+✔ a contract with empty cells is flagged, not called safe (0.55755ms)
+✔ sync reads a register table, stores it and reports the unreadable row (2.23292ms)
+✔ sync without a register and without sample mode asks for one (2.84169ms)
+✔ an unreadable page becomes a readable error, not a stack trace (1.33308ms)
+✔ unknown contract id is reported (0.19725ms)
+✔ creating a review issue writes the numbers, the label and the due date (0.85797ms)
+✔ a second click returns the existing issue instead of a duplicate (0.87926ms)
+✔ creating without a project key stops before writing anything (0.67303ms)
+✔ dashboard renders the summary, every contract and the sample banner (35.647248ms)
+✔ clicking a row opens the detail with the rule cards and their evidence (117.406863ms)
+✔ the needs-checking banner appears for a contract with empty cells (32.428538ms)
+✔ creating a review issue shows the issue key, and a second click does not duplicate (72.365485ms)
+✔ first run without data opens the three step wizard, and sample data is one click (37.281988ms)
+✔ the wizard loads a real register page and lands on a dashboard of that register (89.555015ms)
+✔ a resolver failure is shown as a sentence, not a blank screen (8.296129ms)
+ℹ tests 63
+ℹ pass 63
+ℹ fail 0
+
+## demo
+Renewal Desk — sample — as of 2026-12-14
+8 contracts | 2 warning | 3 watch | 3 safe | 1 needs checking | 5 notices inside 30 days
+
+ID	VENDOR	NOTICE	DAYS	SCORE	GRADE
+CT-1002	Daehan Logistics — Inland transport, Gyeonggi–	2027-01-04	21	71/100	WARNING
+CT-1004	SK Networks — Laptop and monitor leasing (120 	2026-12-20	6	68/100	WARNING
+CT-1001	Hanwha Office Solutions — Office printer renta	2026-12-19	5	52/100	WATCH
+CT-1008	Pacific Packaging — Corrugated cartons, monthl	2026-12-27	13	50/100	WATCH
+CT-1006	Cleanroom Services Ltd. — Cleanroom maintenanc	not recorded	?	38/100	WATCH*
+CT-1007	Lab Equipment Partners — Metrology calibration	2027-01-12	29	27/100	SAFE
+CT-1003	Precision Tools Co. — CNC spindle maintenance	2027-01-28	45	23/100	SAFE
+CT-1005	Kolon Plastics — Engineering resin supply	2027-03-10	86	0/100	SAFE
+
+* needs checking: a rule input is empty, so that rule was not scored.
+
+## ui build
+built static/main.js (103.8 KB)
+
+
+===== re-run 2026-12-14 23:57 KST (Wave 38) =====
+$ npm test   (package.json script fixed: node --test tests/*.test.js)
+# tests 70
+# suites 0
+# pass 70
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 910.377751
+
+$ node tools/../scripts/build-ui.mjs
+
+built static/main.js (103.8 KB)

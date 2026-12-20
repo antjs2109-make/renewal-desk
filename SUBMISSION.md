@@ -1,0 +1,174 @@
+# Renewal Desk for Manufacturing — submission pack
+
+**Contest** Codegeist 2026 (Devpost, sponsor Atlassian Pty Ltd) · https://codegeist2026.devpost.com/
+**Deadline** 2026-12-22 12:00 PST = **2026-12-23 05:00 KST** (registration and submission share the same window)
+**Category** Apps for Specialized Industries → manufacturing
+**Bonus** Best app with Atlassian MCP (`rovo:mcp`)
+**Status** submission-ready locally — **72/72 tests**, 0 secrets (re-verified 2026-12-20); human steps remain before the entry is submittable (see §7)
+
+Final English Devpost copy (1:1 with the code): [`docs/DEVPOST_SUBMISSION.md`](./docs/DEVPOST_SUBMISSION.md).
+
+Facts below were re-read from the official pages on **2026-12-14**: `/rules` (Rules §1–§8), the Rovo MCP module reference, and the Forge distribution guide; the manifest gate was re-checked on 2026-12-20 against the `rovo:mcp` reference (updated 2026-11-24).
+
+---
+
+## 1. What the app is
+
+Manufacturing procurement teams renew the same contracts every year — printer rental, CNC maintenance, logistics lanes, laptop leasing. The renewal arrives as one line of email with a new price. Nobody has last year's number next to this year's, so a 12% rise reads as "a bit higher", and the review starts as an empty Jira issue.
+
+Renewal Desk reads the contract register in Confluence and the incident history in Jira, scores each renewal with **seven deterministic rules**, and creates a Jira review issue whose description already contains the numbers, the formulas, the source links and the checklist. Nothing is scored from a guess: an empty cell becomes "needs checking", never a zero.
+
+The same engine is exposed as three MCP tools, so a Rovo agent (or any MCP client) can list renewals, explain a score, and open the review issue without the UI.
+
+## 2. Why this should score
+
+| Judging criterion (Rules §6, Stage Two, each 20%) | What the entry shows |
+| --- | --- |
+| Technological implementation | Not a wrapper: a real register parser, a pure rule engine, Jira write-back with duplicate detection, and three `rovo:mcp` tools. **72 automated tests** run offline (`node --test`), including hand-computed scores, boundary values, a parser fixture built from Confluence storage format, manifest validation (tool → action → handler chain and scope-to-API alignment), and jsdom tests that click through the real resolver. |
+| Design | Three screens with the states judges hit: first run (sample data in one click), syncing, zero rows, unreadable rows, missing input, duplicate issue. Risk is shown as a score *with* the evidence behind each point, not a black-box badge. |
+| Potential impact | A real job in a real company type: 1–3 people renewing dozens of contracts a year from spreadsheets. The app turns "I think this went up" into "+12.2% against ₩1,800,000, notice due in 5 days, penalty 1.2 months". |
+| Originality | The judgement is arithmetic, not a language model's opinion. Every point has an input, a formula and a source; the AI-facing surface is the MCP tools, not a chatbot that decides. |
+| Presentation | The 5-minute script in `SUBMISSION_COPY.md` §9 is written to the criteria: problem, install, scoring with evidence, issue creation, MCP, impact. |
+
+## 3. Requirements compliance (Rules §4)
+
+| Requirement | How it is met | Where |
+| --- | --- | --- |
+| Forge app integrating ≥1 Atlassian product | Jira global page + Jira issue panel + Confluence content read + Jira issues | `manifest.yml`, `src/index.js` |
+| New project, Forge manifest, ≥1 module | Fresh code, manifest with 4 module types | `manifest.yml` |
+| Install link for a judge's site | `forge deploy` + developer-console sharing (human step) | §7 |
+| Demonstration video, public on YouTube, <5 min, no unlicensed music | Script and shot list ready; recording is a human step | `SUBMISSION_COPY.md` §9 |
+| Instructions for a judge's first five minutes | `README.md` §"Judge path" + in-app wizard | `README.md` |
+| English text description | Paste-ready fields | `SUBMISSION_COPY.md` |
+| Category + bonus selected, bonus write-up | Chosen: Specialized Industries + Atlassian MCP | `SUBMISSION_COPY.md` §8 |
+| No purchase required, free dev site | Only a free Atlassian Cloud developer site is needed; no paid API, no paid tier | — |
+| Eligibility (age of majority, excluded countries) | Korea is **not** on the excluded list (Brazil, Quebec, Russia, Belarus, Crimea, Cuba, Iran, North Korea, Syria, Sudan, Myanmar); entrant is an adult | Rules §3 |
+| Language | All shipped material is English | repo |
+
+## 4. Architecture
+
+```
+Confluence page (contract register table)
+        │  read:confluence-content.all  (v2 page, body-format=storage)
+        ▼
+  register.js  ── parse <table> ──► contracts (nulls for anything unreadable)
+        │
+        │  Jira JQL: labels = incident AND created >= -365d  (read:jira-work)
+        ▼
+  rules.js  ── 7 rules, each returns points + inputs + formula + sources
+        │
+        ▼
+  risk.js  ── sum, cap, grade (safe <30 ≤ watch <60 ≤ warning), needs-checking flag
+        │
+        ├── ui/app.js        (Custom UI: dashboard, detail, wizard)
+        └── mcp/tools.js     (list-upcoming-renewals, get-renewal-risk, create-review-issue)
+                    │
+                    ▼
+        jira.js write path: POST /rest/api/3/issue (write:jira-work),
+        dedupe on label renewal-desk-<contract>-<year>
+```
+
+State lives in Forge app storage (settings, cached register, last sync). No external server, no data leaves the site, no secret is stored.
+
+**The seven rules**
+
+| ID | Signal | Points |
+| --- | --- | --- |
+| R1 | Days to notice deadline | ≤7 → 25, ≤30 → 15, ≤60 → 8 |
+| R2 | Unit price increase | ≥20% → 20, ≥10% → 12, >0 → 5 |
+| R3 | Term extension | ≥3× → 15, ≥2× → 8 |
+| R4 | Automatic renewal clause | yes → 10 |
+| R5 | Penalty ceiling in months of current price | ≥3 → 10, >0 → 5 |
+| R6 | Sole source with no alternative | → 10 |
+| R7 | Incident issues in the last 12 months | ≥2 → 8 |
+
+Maximum possible is 98; the score is capped at 100 as a guard. Thresholds (watch 30, warning 60) are user-editable, and the grade boundaries move with them.
+
+## 5. Verification actually run (2026-12-14, re-run 2026-12-20)
+
+```
+$ npm test   (Node v22.14.0)
+ℹ tests 72
+ℹ pass 72
+ℹ fail 0
+
+$ node --test tests/*.test.js   (Node v26.13.0)
+# tests 72 | pass 72 | fail 0
+```
+
+- `tests/rules.test.js` — 16 tests: every rule boundary (7/30/60 days, 5/10/20%, 2×/3×, 0/8/25% penalty), overdue notice, missing input, determinism, sort order, summary counts.
+- `tests/service.test.js` — 9 tests: sample dataset produces warning 2 / watch 3 / safe 3 / needs-checking 1 / notices-in-30-days 5; two contracts match a hand computation (CT-1004 = 68, CT-1003 = 23); register sync stores settings and reports the unreadable row; error codes for no register, unreadable page, unknown id, missing project; second create returns the existing issue.
+- `tests/register.test.js` — 7 tests: entity decoding, English/Korean headers, layout-table vs register-table, no table, unrecognised headers, missing columns still loading.
+- `tests/issue.test.js` — 5 tests: description contents, "not evaluated" wording, ADF shape, labels, due date, dedupe label.
+- `tests/mcp.test.js` — 6 tests: the three tools' text output, window filtering, grade filter, missing id, duplicate path, missing project.
+- `tests/manifest.test.js` — 10 tests: tool→action→handler chain, resource keys, exact five-scope minimum set (`search:confluence` in, unused `read:confluence-content.summary` out), no unused functions/actions, adapter calls vs scopes one-to-one, `app.rovo` limits, runtime.
+- `tests/search.test.js` — 7 tests: CQL term escaping (quotes, backslashes), the title-contains query, and the query parameters handed to `route` — no raw space, quote or backslash survives into the URL, and the limit falls back to 10.
+- `tests/ui.test.js` — 7 jsdom tests: dashboard renders 8 rows and the summary, row click opens detail with all seven rule cards, needs-checking banner, create issue shows the key, first-run wizard, wizard→register→dashboard with the unreadable-row banner, fatal error message.
+
+Also run: `node scripts/build-ui.mjs` (Custom UI bundle, 103.8 KB) and `node scripts/preview.mjs` (static dashboard/detail/wizard preview at `static/preview.html`), `node --check` on every JS file (0 errors), and a regex secret/PII scan over the project (0 matches). Evidence: `evidence-tests-20261220.txt`.
+
+**Not verified here, because it needs a site:** `forge deploy`, the install link, real Confluence/Jira calls, and the MCP tools inside Rovo. The adapter that performs those calls (`src/adapters/forgePorts.js`) is deliberately thin and untested by design; everything it feeds is tested.
+
+## 6. Manifest corrections against the earlier draft
+
+The first draft of this kit had four manifest errors that would have failed deployment. Fixed here:
+
+1. `jira:globalPage` / `jira:issuePanel` take a `resolver`, not a `function` key.
+2. `app.rovo` is `{ tag, description, keywords }` — `tag` ≤8 chars, `description` ≤100 chars, keywords ≤50 characters in total (the draft had a `name` field).
+3. `rovo:mcp` server `name` must be ≤30 characters, and each tool must reference an `action` key (actions are separate entries in `modules.action`).
+4. Handler strings are `index.<export>` and the exports must exist — the test suite checks this chain end to end.
+
+`app.rovo` is present because from **2027-01-05** an app that declares `rovo:mcp` without it cannot be deployed — and judging runs 2027-01-05 → 2027-02-03.
+
+### 6.0 2026-12-20 gate fixes (Gemini Re: Q-1220-05)
+
+5. `rovo:mcp` keeps `tools:` (a list of action keys) — that is the field in the official manifest reference; the `actions:` spelling in some checklists is not the schema. Server name set to `Renewal Desk MCP` (16 chars, limit 30).
+6. Scopes were aligned with the adapter: `search:confluence` added because `/wiki/rest/api/search` (the wizard's page search) requires it, and the never-called `read:confluence-content.summary` removed. The manifest now declares exactly the five APIs `src/adapters/forgePorts.js` calls.
+7. `app.rovo` description/keywords tuned (`tag: rnewldsk`, description 77 chars, keywords 33 chars — all inside limits); `preview.html` and `static/main.js` rebuilt after the UI bundle step.
+
+### 6.1 One more fix, found by reading the runtime instead of the code
+
+The register search sent its CQL inside the URL path:
+
+```js
+route`/wiki/rest/api/search?cql=${cql}&limit=10`
+```
+
+Forge's `route` tag runs `encodeURIComponent` on every interpolated value, and it
+is not meant to carry a hand-built query string — a value with a space or a quote
+inside (a register called `Contract register "FY26"` is not exotic) either breaks
+the URL or gets double-encoded, and the search answers 400. The query now goes
+through `URLSearchParams`, the form the Forge docs document, and the CQL escaping
+lives in `src/domain/search.js` with seven tests of its own. This is the kind of
+bug that would only have appeared in front of a judge, on their site, with their
+page title.
+
+## 7. What still needs a human (in order)
+
+1. **Atlassian developer account + free dev site** (Jira + Confluence + Rovo). Free, no purchase. → https://developer.atlassian.com/console/myapps/
+2. `@forge/cli` **13.3.0 or newer**, `forge login`, register this app, replace the placeholder `app.id` in `manifest.yml` with the returned `ari:cloud:ecosystem::app/...`, then **`forge deploy -e production`**.
+3. **Production install URL with Sharing ON**: Developer Console → your app → Distribution → Sharing → **ON** → copy the Production install link (never the development link). Open it logged out, install onto a second site, confirm the consent screen lists the five scopes and sample mode loads 8 rows. Then enable the MCP tools for external clients: admin.atlassian.com → Apps → Sites → site → Connected apps → Renewal Desk → View app details → Tools selection.
+4. **Video** (≤5 min, public on YouTube). Shot list and narration: `SUBMISSION_COPY.md` §9. Record the sample mode first; it needs no register.
+5. **Submit on Devpost** with the fields in `docs/DEVPOST_SUBMISSION.md` (§1–§11), selecting Specialized Industries and the MCP bonus. Submit at least 12 hours before 2026-12-23 05:00 KST — submissions cannot be edited afterwards.
+
+**About `app.rovo` and the published schema:** the `@forge/manifest` 13.10.0 JSON schema that ships inside Forge CLI 16.1.0 still lists `app.rovo` as an additional property, while the manifest reference (updated 2026-12-09) documents it as required for `rovo:mcp` apps from 2027-01-05 and CLI 16.1.0 accepts it (Atlassian Developer Community, 2026-12-15/18: “the published schema is lagging, the CLI decides at deploy”). If an older CLI ever rejects the field, remove only the six-line `rovo:` block, deploy, and re-deploy with an updated CLI before any later change.
+
+Time needed: about 4–6 hours of hands-on work, most of it the video. The judging risk is not the code, it is a judge opening a blank page: the sample-mode button is what prevents that, and it must be the first thing in the video.
+
+## 8. Files
+
+| Path | What |
+| --- | --- |
+| `manifest.yml` | Forge manifest (global page, issue panel, rovo:mcp, 3 actions, scopes, `app.rovo`) |
+| `src/domain/` | contracts, rules, risk, register parser, issue builder, settings — pure, no Forge imports |
+| `src/service.js` | sync / dashboard / detail / create-issue flows over injected ports |
+| `src/adapters/forgePorts.js` | the only file that calls Atlassian APIs |
+| `src/resolvers/index.js`, `src/mcp/tools.js`, `src/index.js` | resolver, MCP tools, entry handlers |
+| `ui/` | Custom UI source (`app.js`, `main.js`, `styles.css`) |
+| `static/` | built bundle, `index.html`, static design preview |
+| `data/sample.js` | the eight sample contracts and their incident history |
+| `tests/` | 72 tests + fake ports + register fixture |
+| `scripts/` | `build-ui.mjs`, `demo.mjs`, `preview.mjs` |
+| `docs/DEVPOST_SUBMISSION.md` | final English Devpost draft (all form fields) + verification evidence |
+| `SUBMISSION_COPY.md` | paste-ready Devpost fields, bonus write-up, video script |
+| `README.md` | developer and judge instructions |

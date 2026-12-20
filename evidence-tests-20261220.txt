@@ -1,0 +1,198 @@
+# Renewal Desk — final gate evidence (Codegeist 2026)
+# run at 2026-12-20 23:5x KST
+# Node v22.14.0 (npm 10.9.2) · Node v26.13.0 · @forge/manifest 13.10.0 · forge CLI 16.1.0 installed (lint needs login; offline schema validate used)
+
+## 1. npm test — Node v22.14.0
+ok 1 - parseNumber handles register formatting
+ok 2 - parseRate reads percent and fraction forms
+ok 3 - parseFlag only accepts explicit words
+ok 4 - parseDate normalises the three separators and rejects nonsense
+ok 5 - normalizeContract lists every rule input it could not read
+ok 6 - normalizeContract gives a stable id when the register has none
+ok 7 - dedupeContracts keeps the first of an exact repeat
+ok 8 - description carries the score, every hit with its formula and the checklist
+ok 9 - an unevaluated rule is described as skipped, with the missing field named
+ok 10 - ADF is a valid doc with a bullet list per hit and no empty paragraphs
+ok 11 - the issue draft is trimmed, labelled and dated
+ok 12 - dedupe labels are stable and URL-safe
+ok 13 - manifest parses and declares the three contest surfaces
+ok 14 - rovo:mcp name and tool keys stay inside the documented limits
+ok 15 - every action resolves to a function handler that the code exports
+ok 16 - actions declare the inputs their handlers read
+ok 17 - UI modules point at a resource that exists, and the resolver is a function
+ok 18 - scopes are the minimum set: read both products, write only Jira issues
+ok 19 - every declared function, action and module entry is actually used
+ok 20 - adapter calls and declared scopes line up one to one
+ok 21 - app.rovo metadata is present and inside its limits
+ok 22 - runtime matches the Forge node runtime and stays small
+ok 23 - list tool returns the worst renewals inside the window, with days left
+ok 24 - list tool filters by grade and clamps silly windows
+ok 25 - risk tool explains one contract rule by rule
+ok 26 - risk tool asks for an id when it has none
+ok 27 - create tool reports the new issue, and the existing one on the second try
+ok 28 - create tool explains a missing project instead of failing silently
+ok 29 - stripTags keeps the text and decodes the entities Confluence writes
+ok 30 - headerToField maps English and Korean headers
+ok 31 - parseTables finds every table on the page
+ok 32 - the register table wins over a layout table above it
+ok 33 - a page without a table says so instead of returning an empty register
+ok 34 - unrecognised headers are rejected with the header list
+ok 35 - missing columns are listed, and the rows still load
+ok 36 - R1 boundary: 7 / 30 / 60 days
+ok 37 - R1 marks an overdue notice deadline as a hit, not a negative number
+ok 38 - R2 boundaries: 5% / 10% / 20% and a price drop
+ok 39 - R3: 2x and 3x term extensions
+ok 40 - R5 counts penalty in months of the current price
+ok 41 - R6 needs sole source AND zero alternatives
+ok 42 - R7 needs two incident issues
+ok 43 - missing input is reported, never scored as safe
+ok 44 - score is the plain sum of the rules and never exceeds 100
+ok 45 - grades follow the thresholds
+ok 46 - sorting puts warnings first, then score, then the nearest deadline
+ok 47 - summarize counts what the dashboard header shows
+ok 48 - the same contract always produces the same score (determinism)
+ok 49 - a plain title becomes a title-contains CQL
+ok 50 - a quote in the title is escaped for CQL, not dropped
+ok 51 - a backslash is escaped before the quote it follows
+ok 52 - the query parameters carry the CQL and the limit
+ok 53 - the encoded query has no raw space, quote or backslash
+ok 54 - the limit falls back to 10 for nonsense and carries a real number through
+ok 55 - an empty query still produces a usable query string
+ok 56 - first run shows the eight sample contracts with a spread of grades
+ok 57 - two hand-checked contracts score exactly as worked out on paper
+ok 58 - a contract with empty cells is flagged, not called safe
+ok 59 - sync reads a register table, stores it and reports the unreadable row
+ok 60 - sync without a register and without sample mode asks for one
+ok 61 - an unreadable page becomes a readable error, not a stack trace
+ok 62 - unknown contract id is reported
+ok 63 - creating a review issue writes the numbers, the label and the due date
+ok 64 - a second click returns the existing issue instead of a duplicate
+ok 65 - creating without a project key stops before writing anything
+ok 66 - dashboard renders the summary, every contract and the sample banner
+ok 67 - clicking a row opens the detail with the rule cards and their evidence
+ok 68 - the needs-checking banner appears for a contract with empty cells
+ok 69 - creating a review issue shows the issue key, and a second click does not duplicate
+ok 70 - first run without data opens the three step wizard, and sample data is one click
+ok 71 - the wizard loads a real register page and lands on a dashboard of that register
+ok 72 - a resolver failure is shown as a sentence, not a blank screen
+# tests 72
+# pass 72
+# fail 0
+# cancelled 0
+# skipped 0
+# duration_ms 1473.126742
+
+## 2. node --test — Node v26.13.0
+ok 1 - parseNumber handles register formatting
+ok 2 - parseRate reads percent and fraction forms
+ok 3 - parseFlag only accepts explicit words
+ok 4 - parseDate normalises the three separators and rejects nonsense
+ok 5 - normalizeContract lists every rule input it could not read
+ok 6 - normalizeContract gives a stable id when the register has none
+ok 7 - dedupeContracts keeps the first of an exact repeat
+ok 8 - description carries the score, every hit with its formula and the checklist
+ok 9 - an unevaluated rule is described as skipped, with the missing field named
+ok 10 - ADF is a valid doc with a bullet list per hit and no empty paragraphs
+ok 11 - the issue draft is trimmed, labelled and dated
+ok 12 - dedupe labels are stable and URL-safe
+ok 13 - manifest parses and declares the three contest surfaces
+ok 14 - rovo:mcp name and tool keys stay inside the documented limits
+ok 15 - every action resolves to a function handler that the code exports
+ok 16 - actions declare the inputs their handlers read
+ok 17 - UI modules point at a resource that exists, and the resolver is a function
+ok 18 - scopes are the minimum set: read both products, write only Jira issues
+ok 19 - every declared function, action and module entry is actually used
+ok 20 - adapter calls and declared scopes line up one to one
+ok 21 - app.rovo metadata is present and inside its limits
+ok 22 - runtime matches the Forge node runtime and stays small
+ok 23 - list tool returns the worst renewals inside the window, with days left
+ok 24 - list tool filters by grade and clamps silly windows
+ok 25 - risk tool explains one contract rule by rule
+ok 26 - risk tool asks for an id when it has none
+ok 27 - create tool reports the new issue, and the existing one on the second try
+ok 28 - create tool explains a missing project instead of failing silently
+ok 29 - stripTags keeps the text and decodes the entities Confluence writes
+ok 30 - headerToField maps English and Korean headers
+ok 31 - parseTables finds every table on the page
+ok 32 - the register table wins over a layout table above it
+ok 33 - a page without a table says so instead of returning an empty register
+ok 34 - unrecognised headers are rejected with the header list
+ok 35 - missing columns are listed, and the rows still load
+ok 36 - R1 boundary: 7 / 30 / 60 days
+ok 37 - R1 marks an overdue notice deadline as a hit, not a negative number
+ok 38 - R2 boundaries: 5% / 10% / 20% and a price drop
+ok 39 - R3: 2x and 3x term extensions
+ok 40 - R5 counts penalty in months of the current price
+ok 41 - R6 needs sole source AND zero alternatives
+ok 42 - R7 needs two incident issues
+ok 43 - missing input is reported, never scored as safe
+ok 44 - score is the plain sum of the rules and never exceeds 100
+ok 45 - grades follow the thresholds
+ok 46 - sorting puts warnings first, then score, then the nearest deadline
+ok 47 - summarize counts what the dashboard header shows
+ok 48 - the same contract always produces the same score (determinism)
+ok 49 - a plain title becomes a title-contains CQL
+ok 50 - a quote in the title is escaped for CQL, not dropped
+ok 51 - a backslash is escaped before the quote it follows
+ok 52 - the query parameters carry the CQL and the limit
+ok 53 - the encoded query has no raw space, quote or backslash
+ok 54 - the limit falls back to 10 for nonsense and carries a real number through
+ok 55 - an empty query still produces a usable query string
+ok 56 - first run shows the eight sample contracts with a spread of grades
+ok 57 - two hand-checked contracts score exactly as worked out on paper
+ok 58 - a contract with empty cells is flagged, not called safe
+ok 59 - sync reads a register table, stores it and reports the unreadable row
+ok 60 - sync without a register and without sample mode asks for one
+ok 61 - an unreadable page becomes a readable error, not a stack trace
+ok 62 - unknown contract id is reported
+ok 63 - creating a review issue writes the numbers, the label and the due date
+ok 64 - a second click returns the existing issue instead of a duplicate
+ok 65 - creating without a project key stops before writing anything
+ok 66 - dashboard renders the summary, every contract and the sample banner
+ok 67 - clicking a row opens the detail with the rule cards and their evidence
+ok 68 - the needs-checking banner appears for a contract with empty cells
+ok 69 - creating a review issue shows the issue key, and a second click does not duplicate
+ok 70 - first run without data opens the three step wizard, and sample data is one click
+ok 71 - the wizard loads a real register page and lands on a dashboard of that register
+ok 72 - a resolver failure is shown as a sentence, not a blank screen
+# tests 72
+# pass 72
+# fail 0
+# cancelled 0
+# skipped 0
+# duration_ms 768.506214
+
+## 3. syntax check (node --check, every src/ui/scripts/tests/data JS file)
+checked 28 files, 0 syntax errors
+
+## 4. build:ui
+built static/main.js (103.8 KB)
+
+## 5. demo (fixture date 2026-12-14)
+Renewal Desk — sample — as of 2026-12-14
+8 contracts | 2 warning | 3 watch | 3 safe | 1 needs checking | 5 notices inside 30 days
+
+ID	VENDOR	NOTICE	DAYS	SCORE	GRADE
+CT-1002	Daehan Logistics — Inland transport, Gyeonggi–	2027-01-04	21	71/100	WARNING
+CT-1004	SK Networks — Laptop and monitor leasing (120 	2026-12-20	6	68/100	WARNING
+CT-1001	Hanwha Office Solutions — Office printer renta	2026-12-19	5	52/100	WATCH
+CT-1008	Pacific Packaging — Corrugated cartons, monthl	2026-12-27	13	50/100	WATCH
+CT-1006	Cleanroom Services Ltd. — Cleanroom maintenanc	not recorded	?	38/100	WATCH*
+CT-1007	Lab Equipment Partners — Metrology calibration	2027-01-12	29	27/100	SAFE
+CT-1003	Precision Tools Co. — CNC spindle maintenance	2027-01-28	45	23/100	SAFE
+CT-1005	Kolon Plastics — Engineering resin supply	2027-03-10	86	0/100	SAFE
+
+* needs checking: a rule input is empty, so that rule was not scored.
+
+## 6. preview
+wrote static/preview.html — 8 contracts, detail for CT-1004, wizard step 1
+
+## 7. manifest schema validate (@forge/manifest 13.10.0) — local
+arg= undefined success: false errors: error: app should NOT have additional property 'rovo' @valid-document-required:2
+(only app.rovo is flagged by the published schema; manifest reference documents it and CLI 16.1.0 accepts it; mandatory from 2027-01-05)
+
+## 8. secret / PII scan (project files, excluding node_modules and package-lock.json)
+patterns: AKIA/ASIA keys, gh*_/github_pat tokens, sk-*, xox*-*, AIza*, ya29.*, PEM private keys, JWTs, api_key/secret/token/password assignments, emails, KR phone numbers, resident numbers, personal paths/handles
+secret pattern hits: 0
+credential assignment hits: 0
+PII pattern hits: 0

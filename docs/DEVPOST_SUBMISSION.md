@@ -1,0 +1,129 @@
+# Devpost submission — Renewal Desk for Manufacturing
+
+**Contest:** Atlassian Codegeist 2026 (Devpost) · https://codegeist2026.devpost.com/
+**Deadline:** 2026-12-22 12:00 PST = **2026-12-23 05:00 KST**
+**Category:** Apps for Specialized Industries — Manufacturing
+**Bonus:** Best app with Atlassian MCP (`rovo:mcp`)
+**Status:** final English draft, aligned 1:1 with the code in this folder and the verification run of **2026-12-20 KST**. Nothing is deployed yet — the production deploy, install link, video and Devpost submission are the human steps listed in §13 and in `README.md`.
+
+---
+
+## 1. Project name
+
+```
+Renewal Desk for Manufacturing
+```
+
+## 2. Elevator pitch (195 characters, limit 200)
+
+```
+Manufacturers renew dozens of vendor contracts a year from spreadsheets. Renewal Desk scores each in Jira with seven deterministic rules, shows the evidence, and opens the filled-in review issue.
+```
+
+## 3. Category and bonus
+
+- Category: **Apps for Specialized Industries** (manufacturing)
+- Bonus: **Best app with Atlassian MCP**
+
+## 4. Inspiration
+
+```
+In a manufacturing company the same contracts come back every year: office printer rental, CNC maintenance, inland transport, laptop leasing. The renewal arrives as one line of email with a new price. Nobody has last year's number on the same screen as this year's, so a 12% increase reads as "a bit higher". The review itself starts as an empty Jira issue, and the buyer rebuilds the same context by hand — the old quote, the term, the penalty clause, the two incidents last spring.
+
+I work in general affairs and operations at a manufacturer. I have written that empty issue. I wanted the context to already be there when the ticket opens, and I wanted the judgement to be arithmetic rather than a language model's opinion.
+```
+
+## 5. What it does
+
+```
+Renewal Desk installs into Jira and Confluence. From a Confluence contract register page it reads one row per contract: vendor, item, current and new unit price, current and new term, renewal date, notice deadline, auto-renewal flag, penalty rate, sole-source flag, alternative suppliers. From Jira it reads incident issues linked to that vendor in the last twelve months.
+
+Seven rules turn those facts into a score from 0 to 100 and a grade — safe, watch, warning (defaults: watch from 30, warning from 60, both editable). Every point carries its own evidence: the rule id, the input values, the formula, and a link to the Confluence page or the Jira issue it came from. When an input is empty the rule is skipped and the row is marked "needs checking" — an empty cell is never scored as safe.
+
+One click creates a renewal review issue whose description already contains the score, the reason for every point, the source links and the checklist for that grade; the due date is the notice deadline. If a review issue already exists for that contract and renewal year, the app opens it instead of creating a duplicate.
+
+First run is a three-step wizard: pick the register page (or press "Start with sample data"), set thresholds and the Jira project, sync. Sample mode is one click and seeds eight contracts that cover every rule, three grades and the missing-input path, so the product can be seen working without a register.
+
+The same engine is exposed as three MCP tools, so a Rovo agent — or any MCP client — can list the renewals inside a window, explain one contract's score rule by rule, and open the review issue without touching the UI.
+```
+
+## 6. How we built it
+
+```
+Renewal Desk is a Forge app on the nodejs24.x runtime (256 MB, arm64), written in plain JavaScript (ES modules) — no framework and no TypeScript build step. The Custom UI is a small string-rendering app with event delegation, bundled by esbuild into one 103.8 KB file; the styling follows Atlassian's colour palette and 8px grid.
+
+The rule engine, the register parser, the issue builder and the CQL helpers are pure functions with no Forge imports, so the whole product logic runs offline in a node:test suite: 72 tests, including hand-computed scores (CT-1004 = 68, CT-1003 = 23), every rule boundary, a parser fixture written in Confluence storage format, manifest validation (tool → action → handler chain, scope-to-API alignment, no unused functions), and jsdom tests that click through the dashboard, open a contract and create the review issue against the real resolver with only the Forge bridge faked.
+
+One thin adapter talks to Atlassian: a Confluence v2 page read for the register body (storage format), a CQL title search for the setup wizard (the query is built with URLSearchParams so a page title with quotes or spaces cannot break it), a Jira JQL search for incident history and duplicate lookup, and a Jira issue create with an ADF description. Settings and the cached register live in Forge app storage, so nothing leaves the site.
+
+The manifest declares a Jira global page, a Jira issue panel sharing the same Custom UI bundle, three rovo:mcp actions (list-upcoming-renewals GET, get-renewal-risk GET, create-review-issue CREATE) and app.rovo metadata (tag rnewldsk). app.rovo becomes mandatory for rovo:mcp apps on 5 January 2027, which is inside the judging window, so it is declared now.
+The scopes are the five the adapter actually calls: read:confluence-content.all, search:confluence, read:jira-work, write:jira-work and storage:app — exactly one write scope and no external egress.
+```
+
+## 7. Challenges
+
+```
+The hardest part was the judge's first five minutes. A hackathon app is installed on someone else's site with someone else's data, so an empty table is the default outcome. That shaped three decisions: sample mode is one click and loads eight contracts that produce three different grades; every missing cell becomes a visible "needs checking" state instead of a zero (CT-1006 skips two rules and says so); and the parser reports which rows it could not read, with the row number, instead of silently dropping them.
+
+The second was resisting the obvious feature. Summarising a contract PDF with a language model would have been easier to demo and impossible to defend: the number would change between runs, and nobody could say why 21 points. Deterministic rules mean the same input always produces the same score, and every point can be argued with.
+
+The third was the Forge plumbing that only shows up on someone else's site: Forge's route tag encodes interpolated values, so a hand-built CQL query string breaks on a page titled Contract register "FY26"; the query now goes through URLSearchParams with its own escape tests. The manifest also had to be read against the published reference rather than a sketch — resolver functions for UI modules, rovo:mcp tools pointing at action keys, and the search:confluence scope for the search API, which is easy to miss until the wizard search returns 401. And a judge installing the app meets one more gate: external MCP exposure is off by default per site, so the README spells out the admin path that turns the three tools on.
+```
+
+## 8. Accomplishments
+
+```
+- A working product, not a mock: seven rules, a 0–100 score with safe/watch/warning grades (watch 30, warning 60, both editable), a needs-checking path for missing inputs, and a Jira issue whose description is generated from the same numbers the screen shows.
+- 72/72 automated tests passing offline (node:test + jsdom), including hand-computed scores, boundary values, a Confluence storage-format parser fixture, manifest chain validation and click-through UI tests.
+- Eight sample contracts covering every rule, three grades and the missing-input path, loaded in one click with no register.
+- Duplicate-safe issue creation: a second click finds and opens the existing issue via the label renewal-desk-<contractId>-<year>.
+- Three MCP tools that call the same engine: list-upcoming-renewals, get-renewal-risk, create-review-issue — so an agent sees exactly the numbers a person sees.
+- Lean Forge surface: five scopes tied one-to-one to the API calls the adapter makes, no external egress, no secrets, Forge app storage only.
+- A manifest checked against the Forge manifest reference, with app.rovo metadata in place for the 2027-01-05 requirement and no unused functions or actions.
+```
+
+## 9. What's next
+
+```
+Teamwork Graph integration, so a renewal can surface the decisions, goals and documents it touches; a Marketplace listing; and multi-currency roll-ups for groups that renew in both USD and KRW. On the product side: a saved register template, and an optional Rovo agent that runs a weekly "renewals inside 30 days" digest.
+```
+
+## 10. Built with
+
+```
+forge, javascript, nodejs, custom-ui, forge-api, forge-bridge, esbuild, node-test, jsdom, jira-cloud, confluence-cloud, rovo-mcp, jql, cql
+```
+
+## 11. Bonus write-up — Best app with Atlassian MCP
+
+```
+The app declares a rovo:mcp module exposing three actions as tools:
+
+- list-upcoming-renewals (GET) — renewals whose notice deadline falls inside a window, worst first, with days left and grade. Contracts with no notice deadline are counted separately rather than shown as due.
+- get-renewal-risk (GET) — one contract, rule by rule, with the input values, the formula and the source for every point, plus the existing review issue if there is one.
+- create-review-issue (CREATE) — creates the Jira review issue with the numbers, formulas and checklist; returns the existing issue instead of duplicating it.
+
+All three call the same service as the UI, so an agent and a human see identical numbers. In Rovo Studio the tools are available to a custom agent after install. For an external MCP client, a site or org admin enables them once per site: admin.atlassian.com → Apps → Sites → <site> → Connected apps → Renewal Desk → Actions → View app details → Tools selection → enable the tools. Third-party clients then connect to https://mcp.atlassian.com/forge/<appId> with OAuth. The manifest includes app.rovo metadata (tag rnewldsk, description and keywords inside the documented limits) so the app keeps deploying after 5 January 2027.
+```
+
+## 12. Verification evidence (2026-12-20 KST)
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Test suite (Node v22.14.0) | `npm test` | **72 tests, 72 pass, 0 fail** |
+| Test suite (Node v26.13.0) | `node --test tests/*.test.js` | **72 pass, 0 fail** |
+| Syntax check (all `src/`, `ui/`, `scripts/`, `tests/`, `data/`) | `node --check <file>` per file | 0 errors |
+| Custom UI bundle | `npm run build:ui` | `static/main.js` 103.8 KB |
+| Sample register output (fixture date 2026-12-14) | `node scripts/demo.mjs list 2026-12-14` | 8 contracts · 2 warning · 3 watch · 3 safe · 1 needs checking · 5 notices inside 30 days; CT-1004 68, CT-1002 71, CT-1003 23 |
+| Static design preview | `node scripts/preview.mjs` | `static/preview.html` — 8 contracts, detail for CT-1004, wizard step 1 |
+| Manifest schema (`@forge/manifest` 13.10.0) | local `validate()` | only `app.rovo` flagged as an additional property — published schema lags the manifest reference (documented; CLI 16.1.0 accepts `app.rovo`; mandatory from 2027-01-05) |
+| Secret / PII scan | regex scan for keys, tokens, private keys, JWTs, emails, phone numbers, personal paths | **0 matches** |
+
+The hand-checked figures in the copy above are as of the fixture date 2026-12-14 that the tests pin. When the app is opened on a later date, the notice-deadline rule uses that day, so some grades move; the rules and the formulas do not.
+
+## 13. Before submitting (human steps)
+
+1. Register the Forge app, put the real `app.id` into `manifest.yml`, `forge deploy -e production` (CLI ≥ 13.3.0), turn **Distribution → Sharing ON** and copy the **Production install URL** — verify it in a logged-out window on a second site (see `README.md`, "Production install URL gate").
+2. Record the ≤5-minute video, upload it as **public on YouTube** — shot list and narration in `SUBMISSION_COPY.md` §9.
+3. Paste §1–§11 of this file into the Devpost form, tick Specialized Industries and Best app with Atlassian MCP, add the screenshots and the install link.
+4. Submit at least 12 hours before 2026-12-23 05:00 KST — submissions cannot be edited after the deadline.

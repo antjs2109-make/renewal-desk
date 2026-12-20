@@ -1,0 +1,139 @@
+# Renewal Desk for Manufacturing — Forge manifest
+# Codegeist 2026 (category: Apps for Specialized Industries, bonus: Best app with Atlassian MCP)
+#
+# Notes that matter for judging:
+#  - `rovo:mcp` exposes three actions as tools. Per the Forge manifest reference
+#    (rovo:mcp, updated 2026-11-24) the module field is `tools:`, a list of
+#    action keys; each action is backed by a function handler in src/index.js.
+#  - `app.rovo` metadata is required for apps that declare `rovo:mcp` from
+#    5 January 2027 (inside the judging window 2027-01-05 ~ 2027-02-03), so it
+#    is declared here: tag <= 8 chars, description <= 100 chars, keywords <= 50
+#    chars in total.
+#  - Scopes are the five the adapter actually calls (src/adapters/forgePorts.js):
+#      read:confluence-content.all — read the register page body (v2 page API)
+#      search:confluence            — wizard page search via /wiki/rest/api/search
+#      read:jira-work               — incident JQL and duplicate-issue lookup
+#      write:jira-work              — create the review issue (the only write)
+#      storage:app                  — settings and cached register
+#    No admin scope, no external egress, exactly one write scope.
+#  - `app.id` is a placeholder until the app is registered in the Developer
+#    Console (human step; see README "Production install gate").
+
+modules:
+  jira:globalPage:
+    - key: renewal-desk-page
+      resource: main
+      resolver:
+        function: resolver
+      title: Renewal Desk
+
+  jira:issuePanel:
+    - key: renewal-desk-panel
+      resource: main
+      resolver:
+        function: resolver
+      title: Renewal risk
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  rovo:mcp:
+    - key: renewal-desk-mcp
+      name: Renewal Desk MCP
+      tools:
+        - list-upcoming-renewals
+        - get-renewal-risk
+        - create-review-issue
+
+  action:
+    - key: list-upcoming-renewals
+      name: List upcoming renewals
+      function: mcp-list
+      actionVerb: GET
+      description: >
+        List contract renewals whose notice deadline falls inside a number of
+        days, worst risk first, with the grade and the days left to give notice.
+      inputs:
+        days:
+          title: Days ahead
+          type: number
+          required: false
+          description: How many days ahead to include (default 90, max 365).
+        grade:
+          title: Grade filter
+          type: string
+          required: false
+          description: Only return one grade — safe, watch or warning.
+
+    - key: get-renewal-risk
+      name: Get renewal risk
+      function: mcp-risk
+      actionVerb: GET
+      description: >
+        Explain one contract's renewal risk score rule by rule, with the input
+        values, the formula and the source link for every point.
+      inputs:
+        contractId:
+          title: Contract id
+          type: string
+          required: true
+          description: A contract id from list-upcoming-renewals, for example CT-1004.
+
+    - key: create-review-issue
+      name: Create renewal review issue
+      function: mcp-create
+      actionVerb: CREATE
+      description: >
+        Create the Jira review issue for a renewal with the numbers, formulas and
+        checklist in the description. Returns the existing issue instead of
+        creating a duplicate.
+      inputs:
+        contractId:
+          title: Contract id
+          type: string
+          required: true
+          description: A contract id from list-upcoming-renewals.
+        projectKey:
+          title: Jira project key
+          type: string
+          required: false
+          description: Project for the review issue. Defaults to the saved setting.
+        assigneeId:
+          title: Assignee account id
+          type: string
+          required: false
+          description: Optional Atlassian account id for the assignee.
+
+  function:
+    - key: resolver
+      handler: index.resolver
+    - key: mcp-list
+      handler: index.mcpList
+    - key: mcp-risk
+      handler: index.mcpRisk
+    - key: mcp-create
+      handler: index.mcpCreate
+
+resources:
+  - key: main
+    path: static
+
+permissions:
+  scopes:
+    - read:confluence-content.all
+    - search:confluence
+    - read:jira-work
+    - write:jira-work
+    - storage:app
+
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  rovo:
+    tag: rnewldsk
+    description: Manufacturing contract renewal risk scored by rules, with Jira review issues.
+    keywords:
+      - contract-renewal
+      - risk
+      - manufacturing
