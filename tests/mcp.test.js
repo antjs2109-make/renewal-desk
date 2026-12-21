@@ -53,3 +53,37 @@ test('create tool explains a missing project instead of failing silently', async
   const ports = createFakePorts();
   assert.match(await createRenewalReviewIssue(ports, { contractId: 'CT-1008' }), /project/i);
 });
+
+test('every MCP answer leads with the same ROI banner line as the dashboard', async () => {
+  const ports = createFakePorts();
+  const list = await listUpcomingRenewals(ports, { days: 30 });
+  const first = list.split('\n')[0];
+  assert.match(first, /^RENEWAL DESK ROI — at-risk ARR ₩34\.6M across 2 warning contract\(s\)/);
+  assert.match(first, /watch ₩30\.6M/);
+  assert.match(first, /next renewal D-22 2027-01-05 \(CT-1004 SK Networks\)/);
+  assert.match(first, /next notice D-5 2026-12-19 \(CT-1001\)/);
+  assert.match(first, /clause CT-1002: "Auto-renews for a further 24 months/);
+  assert.match(first, /create-review-issue with contractId CT-1002/);
+
+  const risk = await getRenewalRisk(ports, { contractId: 'CT-1004' });
+  assert.match(risk.split('\n')[0], /^RENEWAL DESK ROI/);
+  assert.match(risk, /Clause \(Sample register\): "Auto-renews for 36 months/);
+
+  const create = await createRenewalReviewIssue(createFakePorts({ settings: { jiraProjectKey: 'OPS' } }), { contractId: 'CT-1002' });
+  assert.match(create.split('\n')[0], /^RENEWAL DESK ROI/);
+  assert.match(create, /Created OPS-9999/);
+});
+
+test('list tool explains a permission fallback instead of returning an empty list', async () => {
+  const ports = createFakePorts({
+    settings: { sampleMode: false, lastSyncStatus: 'permission-denied', registerPageId: '123', registerTitle: 'Contract register 2027' },
+    recentIncidents: [{ key: 'OPS-2311', summary: 'Inland transport delay' }]
+  });
+  const text = await listUpcomingRenewals(ports, { days: 30 });
+  assert.match(text, /^PERMISSION NEEDED/);
+  assert.match(text, /didn't share the contract register/);
+  assert.match(text, /Request access: https:\/\/example\.atlassian\.net\/wiki\/pages\/123/);
+  assert.match(text, /Alternative evidence \(no Confluence access needed\)/);
+  assert.match(text, /OPS-2311/);
+  assert.match(text, /Cached register: none yet/);
+});

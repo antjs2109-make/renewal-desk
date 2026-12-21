@@ -19,7 +19,10 @@ async function asUserJson(request) {
   const res = await request;
   if (!res.ok) {
     const body = await res.text();
-    throw new Error(`${res.status} ${res.statusText}: ${body.slice(0, 300)}`);
+    const err = new Error(`${res.status} ${res.statusText}: ${body.slice(0, 300)}`);
+    err.status = res.status;
+    if (res.status === 401 || res.status === 403) err.code = 'permission-denied';
+    throw err;
   }
   return res.json();
 }
@@ -106,6 +109,30 @@ export function createForgePorts(context = {}) {
         }
       }
       return result;
+    },
+
+    /**
+     * Recent incident issues across vendors, used as alternative evidence when
+     * the Confluence register page cannot be read (permission fallback).
+     */
+    async getRecentIncidents() {
+      const jql = 'labels = incident AND created >= -365d ORDER BY created DESC';
+      try {
+        const data = await asUserJson(
+          api.asUser().requestJira(route`/rest/api/3/search/jql`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ jql, maxResults: 10, fields: ['summary'] })
+          })
+        );
+        return (data.issues || []).map((i) => ({
+          key: i.key,
+          summary: i.fields?.summary || '',
+          url: `${siteUrl}/browse/${i.key}`
+        }));
+      } catch {
+        return [];
+      }
     },
 
     async findReviewIssue(label, projectKey) {

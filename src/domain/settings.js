@@ -10,7 +10,7 @@ export const DEFAULT_SETTINGS = {
   noticeLookaheadDays: 90,
   sampleMode: true,
   lastSyncAt: null,
-  lastSyncStatus: 'never', // never | ok | partial | error
+  lastSyncStatus: 'never', // never | ok | partial | error | permission-denied
   lastSyncMessage: null
 };
 
@@ -35,7 +35,9 @@ export function normalizeSettings(input = {}) {
     noticeLookaheadDays: clampInt(merged.noticeLookaheadDays, 7, 365, DEFAULT_SETTINGS.noticeLookaheadDays),
     sampleMode: Boolean(merged.sampleMode),
     lastSyncAt: merged.lastSyncAt || null,
-    lastSyncStatus: ['never', 'ok', 'partial', 'error'].includes(merged.lastSyncStatus) ? merged.lastSyncStatus : 'never',
+    lastSyncStatus: ['never', 'ok', 'partial', 'error', 'permission-denied'].includes(merged.lastSyncStatus)
+      ? merged.lastSyncStatus
+      : 'never',
     lastSyncMessage: merged.lastSyncMessage || null
   };
 }

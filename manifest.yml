@@ -12,10 +12,13 @@
 #  - Scopes are the five the adapter actually calls (src/adapters/forgePorts.js):
 #      read:confluence-content.all — read the register page body (v2 page API)
 #      search:confluence            — wizard page search via /wiki/rest/api/search
-#      read:jira-work               — incident JQL and duplicate-issue lookup
+#      read:jira-work               — incident JQL, duplicate-issue lookup and the
+#                                     recent-incident fallback query (403 fallback)
 #      write:jira-work              — create the review issue (the only write)
 #      storage:app                  — settings and cached register
-#    No admin scope, no external egress, exactly one write scope.
+#    No admin scope, no external egress, no external permissions, no secrets —
+#    the app is built to meet Atlassian's "Runs on Atlassian" bar.
+#    search:confluence is present (the wizard search returns 401 without it).
 #  - `app.id` is a placeholder until the app is registered in the Developer
 #    Console (human step; see README "Production install gate").
 

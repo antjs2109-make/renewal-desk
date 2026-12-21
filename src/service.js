@@ -5,10 +5,11 @@
  */
 
 import { withIncidents, dedupeContracts, normalizeContract } from './domain/contracts.js';
-import { assessContract, sortAssessments, summarize, toRow } from './domain/risk.js';
+import { assessContract, sortAssessments, summarize, roiSummary, toRow } from './domain/risk.js';
 import { normalizeSettings, thresholdsOf, DEFAULT_SETTINGS } from './domain/settings.js';
 import { parseRegisterTable } from './domain/register.js';
 import { buildIssueDraft, dedupeLabel, renewalYear } from './domain/issue.js';
+import { isPermissionError, accessGuidance } from './domain/permission.js';
 
 const CACHE_KEY = 'renewalDesk.cache.v1';
 
@@ -25,6 +26,42 @@ async function readCache(ports) {
 
 async function writeCache(ports, value) {
   await ports.cache.save(CACHE_KEY, value);
+}
+
+function pageUrlFor(ports, settings, pageId) {
+  if (settings.registerPageUrl) return settings.registerPageUrl;
+  const site = typeof ports.siteUrl === 'function' ? ports.siteUrl() : '';
+  return site && pageId ? `${site}/wiki/pages/${pageId}` : null;
+}
+
+/**
+ * Graceful fallback when Confluence refuses the register page (403/401):
+ * guidance to request access plus evidence that needs no Confluence access —
+ * the cached register (if any) and recent Jira incident issues.
+ */
+async function buildPermissionFallback(ports, { pageId, pageTitle } = {}) {
+  const settings = normalizeSettings(await ports.getSettings());
+  const cached = await readCache(ports);
+  const id = pageId || settings.registerPageId;
+  const guidance = accessGuidance({ pageUrl: pageUrlFor(ports, settings, id), pageId: id, title: pageTitle || settings.registerTitle });
+  let recentIncidents = [];
+  if (typeof ports.getRecentIncidents === 'function') {
+    try {
+      recentIncidents = (await ports.getRecentIncidents()) || [];
+    } catch {
+      recentIncidents = [];
+    }
+  }
+  const cachedInfo =
+    cached && Array.isArray(cached.contracts) && cached.contracts.length
+      ? { count: cached.contracts.length, syncedAt: cached.syncedAt || settings.lastSyncAt || null, source: cached.source || 'register' }
+      : null;
+  return {
+    code: 'permission-denied',
+    message: guidance.message,
+    guidance,
+    alternative: { cached: cachedInfo, recentIncidents: recentIncidents.slice(0, 10) }
+  };
 }
 
 /** Sample mode: the eight contracts shipped with the app. */
@@ -63,6 +100,27 @@ export async function sync(ports, { pageId, pageUrl, title } = {}) {
   try {
     page = await ports.getPage(targetId);
   } catch (err) {
+    if (isPermissionError(err)) {
+      // Graceful fallback: keep the app usable and never guess contract values.
+      const fallback = await buildPermissionFallback(ports, { pageId: String(targetId), pageTitle: title });
+      await ports.saveSettings({
+        registerPageId: String(targetId),
+        registerTitle: title || settings.registerTitle,
+        lastSyncAt: ports.today(),
+        lastSyncStatus: 'permission-denied',
+        lastSyncMessage: fallback.message,
+        sampleMode: false
+      });
+      return {
+        ok: true,
+        status: 'permission-denied',
+        source: 'permission-fallback',
+        contracts: [],
+        unreadable: [],
+        message: fallback.message,
+        fallback
+      };
+    }
     await ports.saveSettings({ lastSyncStatus: 'error', lastSyncMessage: `Could not open the register page: ${err.message}` });
     throw new UserFacingError('Could not open the register page. Check that the app has access to it.', 'page-unreadable');
   }
@@ -121,6 +179,11 @@ export async function getDashboard(ports) {
   const data = await currentDataset(ports);
   const asOf = ports.today();
   const assessments = assessAll(data.contracts, settings, asOf);
+  let fallback = null;
+  if (settings.lastSyncStatus === 'permission-denied' && !settings.sampleMode) {
+    fallback = await buildPermissionFallback(ports, { pageId: settings.registerPageId, pageTitle: settings.registerTitle });
+    fallback.cachedShown = Boolean(data.contracts && data.contracts.length);
+  }
   return {
     ok: true,
     asOf,
@@ -133,7 +196,9 @@ export async function getDashboard(ports) {
     },
     unreadable: data.unreadable || [],
     summary: summarize(assessments, { asOf }),
+    roi: roiSummary(assessments, { asOf }),
     rows: assessments.map(toRow),
+    fallback,
     siteUrl: ports.siteUrl(),
     canCreateIssue: Boolean(settings.jiraProjectKey) || true
   };
@@ -195,6 +260,17 @@ export async function createReviewIssue(ports, { contractId, projectKey, assigne
 export async function findRegisters(ports, { query } = {}) {
   const pages = await ports.searchPages(query || 'contract register');
   return { ok: true, pages };
+}
+
+/** Guidance + copy-ready request message for a register page the app cannot read. */
+export async function requestAccess(ports) {
+  const settings = normalizeSettings(await ports.getSettings());
+  const guidance = accessGuidance({
+    pageUrl: pageUrlFor(ports, settings, settings.registerPageId),
+    pageId: settings.registerPageId,
+    title: settings.registerTitle
+  });
+  return { ok: true, guidance, requestUrl: guidance.requestUrl, requestMessage: guidance.requestMessage };
 }
 
 export { DEFAULT_SETTINGS };

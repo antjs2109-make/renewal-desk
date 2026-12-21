@@ -4,7 +4,7 @@
  * message instead of an empty iframe.
  */
 
-import { getDashboard, getContract, sync, createReviewIssue, findRegisters, UserFacingError } from '../service.js';
+import { getDashboard, getContract, sync, createReviewIssue, findRegisters, requestAccess, UserFacingError } from '../service.js';
 import { normalizeSettings } from '../domain/settings.js';
 
 export function createResolvers(ports) {
@@ -13,6 +13,7 @@ export function createResolvers(ports) {
     getContract: (payload) => getContract(ports, { contractId: payload.contractId }),
     sync: (payload) => sync(ports, { pageId: payload.pageId, title: payload.title }),
     findRegisters: (payload) => findRegisters(ports, { query: payload.query }),
+    requestAccess: () => requestAccess(ports),
     createReviewIssue: (payload) =>
       createReviewIssue(ports, { contractId: payload.contractId, projectKey: payload.projectKey, assigneeId: payload.assigneeId }),
     getSettings: async () => ({ ok: true, settings: normalizeSettings(await ports.getSettings()) }),

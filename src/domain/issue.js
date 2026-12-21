@@ -45,6 +45,7 @@ export function buildDescription(assessment, { asOf, registerUrl } = {}) {
     assessment.needsChecking
       ? `Needs checking: ${assessment.missingInputs.join(', ')} — those rules were skipped, not scored as safe.`
       : 'All seven rules could be evaluated.',
+    ...(assessment.clause ? [`Contract clause (Confluence register): "${assessment.clause}"`] : []),
     '',
     'Why:'
   ];

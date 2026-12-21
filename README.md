@@ -2,32 +2,76 @@
 
 A Forge app for **Codegeist 2026** (category: *Apps for Specialized Industries — manufacturing*; bonus: *Best app with Atlassian MCP*). It reads a contract register in Confluence, scores each renewal with seven deterministic rules, and opens a Jira review issue with the numbers, the formulas and the sources already in it. The same engine is exposed as three MCP tools — `list-upcoming-renewals`, `get-renewal-risk`, `create-review-issue` — for Rovo agents and external MCP clients.
 
-- Submission pack: [`SUBMISSION.md`](./SUBMISSION.md) · paste-ready form fields: [`SUBMISSION_COPY.md`](./SUBMISSION_COPY.md) · final English Devpost draft: [`docs/DEVPOST_SUBMISSION.md`](./docs/DEVPOST_SUBMISSION.md)
+- Submission pack: [`SUBMISSION.md`](./SUBMISSION.md) · paste-ready form fields: [`SUBMISSION_COPY.md`](./SUBMISSION_COPY.md) · final English Devpost draft: [`docs/DEVPOST_SUBMISSION.md`](./docs/DEVPOST_SUBMISSION.md) · golden-flow map: [`docs/GOLDEN_FLOWS.md`](./docs/GOLDEN_FLOWS.md)
 - Contest: https://codegeist2026.devpost.com/ · deadline 2026-12-23 05:00 KST
+
+## Three golden flows (the 3-minute judge path)
+
+The app's 17-entry Forge surface — 8 resolver actions (7 original + `requestAccess` for the permission fallback), 3 MCP tools, 4 function handlers and 2 Jira UI modules — is not a feature list. It is three flows a procurement team runs every renewal cycle, and every surface belongs to one of them:
+
+| Flow | What the judge sees | Entry points (UI · Rovo) | Commands behind it |
+| --- | --- | --- | --- |
+| **① Detect risk** | The top ROI banner: **at-risk ARR total**, **next renewal D-day**, next notice deadline. Below it, 8 sample contracts graded by 7 deterministic rules. | Jira global page · `list-upcoming-renewals` | `jira:globalPage`, `jira:issuePanel`; resolver `getDashboard`, `getContract`, `sync`, `findRegisters`, `getSettings`, `saveSettings`; `rovo:mcp` tool `list-upcoming-renewals` → `mcp-list`; rule engine R1–R7 |
+| **② Extract the contract evidence** | Every point with its input, formula and source link; the **Confluence contract clause quote**; a **permission fallback** screen (guidance + cached register / Jira incident history) when the register page is not shared. | Contract detail · `get-renewal-risk` | resolver `getContract`, `requestAccess`; `rovo:mcp` tool `get-renewal-risk` → `mcp-risk`; register parser + clause column; permission fallback (`requestAccess`, cached register, recent Jira incidents) |
+| **③ Draft the renewal action** | **One click** on the ROI banner's *Escalate to Jira* button (or *Create review issue* in the detail) opens a Jira issue containing the score, every formula, the clause quote, the checklist and the due date. A second click opens the same issue. | ROI banner button · detail button · `create-review-issue` | resolver `createReviewIssue`; `rovo:mcp` tool `create-review-issue` → `mcp-create`; `jira:issuePanel` on the created issue; dedupe label `renewal-desk-<contractId>-<year>` |
+
+Full command-by-command map, manual test steps and the expected result of each flow: [`docs/GOLDEN_FLOWS.md`](./docs/GOLDEN_FLOWS.md).
 
 ## Judge verification checklist
 
-- **Verified test suite:** `72/72` automated tests passing — `npm test` (Node 22+, no network, no Atlassian site needed).
-- **Native Forge architecture:** Jira global page + Jira issue panel (Custom UI), `rovo:mcp` with three actions, Confluence and Jira REST APIs through `asUser()`, Forge app storage only — no external server, no secret, no analytics.
+- **Verified test suite:** `89/89` automated tests passing — `npm test` (Node 22+, no network, no Atlassian site needed).
+- **ROI banner at the top of the UI and every Rovo answer:** at-risk ARR total (annualised value of warning contracts), next renewal D-day, next notice D-day, the Confluence clause quote and a 1-click Jira escalation button (`data-testid="roi-banner"`).
+- **Graceful Confluence permission fallback:** a 403/401 on the register page does not crash the app. It shows access-request guidance (with a copy-ready message), the cached register if one exists, and recent Jira incident issues labelled `incident` as alternative evidence — plus one-click *Use sample data*.
+- **Native Forge architecture:** Jira global page + Jira issue panel (Custom UI), `rovo:mcp` with three actions, Confluence and Jira REST APIs through `asUser()`, Forge app storage only — **Runs on Atlassian**: no external egress, no secret, no analytics.
 - **Five-minute judge path:** below; the sample register is one click and needs no Confluence page.
 
 ## Local run and test — three lines
 
 ```bash
 npm install
-npm test         # 72 tests, 72 pass, 0 fail — node:test, offline
-npm run demo     # prints the scored sample register (8 contracts, 3 grades)
+npm test         # 89 tests, 89 pass, 0 fail — node:test, offline
+npm run demo     # prints the ROI banner and the scored sample register (8 contracts, 3 grades)
 ```
 
-Optional: `npm run build:ui` rebuilds the Custom UI bundle `static/main.js` (103.8 KB, esbuild); `node scripts/preview.mjs` regenerates the static design preview `static/preview.html`; `node scripts/demo.mjs CT-1004` prints one contract rule by rule. `node --test` needs Node 22+ (the Forge runtime is `nodejs24.x`).
+Optional: `npm run build:ui` rebuilds the Custom UI bundle `static/main.js` (esbuild); `node scripts/preview.mjs` regenerates the static design preview `static/preview.html` (dashboard with ROI banner, detail with clause, permission fallback scene, wizard); `node scripts/demo.mjs CT-1004` prints one contract rule by rule. `node --test` needs Node 22+ (the Forge runtime is `nodejs24.x`).
 
-## Judge path (five minutes)
+### Install and test guide (follows the three flows)
+
+1. **Install** — open the **Production install link** (Sharing ON — see the gate below), choose a site, review the five scopes and **Install**. Jira → **Apps → Renewal Desk** opens the wizard. Press **Start with sample data** → **Save** → **Open dashboard**.
+2. **Flow ① — Detect risk** — the ROI banner shows `₩34.6M` at-risk ARR, `D-22` next renewal and `D-5` next notice deadline on the sample data (fixture date 2026-12-14). Eight rows follow, worst first. Check `npm test` covers the same numbers in `tests/roi.test.js` and `tests/service.test.js`.
+3. **Flow ② — Extract the evidence** — open any row. `CT-1004` shows 68/100 with seven rule cards (inputs, formula, source link) and the clause quote from the register. `CT-1006` shows **needs checking** for its two empty cells. To see the permission fallback: choose a Confluence page you cannot view in the wizard, or run `node scripts/preview.mjs` and open the third scene — guidance, cached register, recent Jira incidents.
+4. **Flow ③ — Draft the renewal action** — press **Escalate to Jira — 1 click (CT-1002)** on the ROI banner (or **Create review issue** in a detail screen). The Jira Task carries the score, formulas, clause quote, checklist, source links and due date = notice deadline. Press it again: the existing issue opens instead of a duplicate.
+5. **Rovo / MCP** — call `list-upcoming-renewals` (it leads with the same ROI line), `get-renewal-risk` (rule by rule + clause), `create-review-issue` (same dedupe). Activation path is below.
+
+## ROI banner — Business/UX top line
+
+The dashboard and every MCP answer open with the same numbers, computed from the same assessments:
+
+- **At-risk ARR** — sum of the annualised renewal value (new price × 12 ÷ new term) of contracts graded `warning`: `₩34.6M` on the sample (2 contracts). Watch contracts are shown next to it (`₩30.6M`).
+- **Next renewal D-day** — the nearest `renewal date` in the register (`D-22`, CT-1004 SK Networks, 2027-01-05).
+- **Next notice deadline** — the nearest `notice deadline` (`D-5`, CT-1001 Hanwha Office Solutions, 2026-12-19); overdue shows as `D+n`.
+- **Clause quote** — the `Clause` column of the worst contract in the register (CT-1002: *"Auto-renews for a further 24 months unless written notice is given 30 days before expiry. Early termination: 35% of the remaining contract value…"*), cited with contract id, vendor and source (`Confluence contract register` / `Sample register`).
+- **1-click escalation** — the *Escalate to Jira* button calls `createReviewIssue` for the worst warning contract; the issue description carries the same clause quote.
+
+MCP output leads with the identical line (`RENEWAL DESK ROI — at-risk ARR … · next renewal D-22 … · clause CT-1002: "…" · 1-click escalate: call create-review-issue with contractId CT-1002`).
+
+## Confluence permission fallback — Tech
+
+If the register page returns **401/403** (not shared with the account or space-restricted), `sync` does not throw an opaque error and never invents values:
+
+- **Guidance** — `src/domain/permission.js` produces the message, the Confluence page link, three steps and a copy-ready request message ("Hi — could you give me (and the Renewal Desk app) view access to this Confluence contract register page? <url>"). The resolver action `requestAccess` returns it.
+- **Alternative evidence** — the cached register from the last successful sync (rows still render on a dashboard with a *Showing the cached register* banner) and recent Jira incident issues (`labels = incident AND created >= -365d`, read with the existing `read:jira-work` scope). If there is no cache, the dedicated fallback scene lists the incidents and offers *Sync again*, *Choose another page* and *Use sample data*.
+- **Rovo** — `list-upcoming-renewals` answers with the same `PERMISSION NEEDED` guidance and alternative evidence instead of an empty list.
+- **Tests** — `tests/roi.test.js` (classification), `tests/service.test.js` (fallback with and without cache), `tests/mcp.test.js` (fallback text), `tests/ui.test.js` (fallback scene, request message, jump to sample data).
+
+## Judge path (sample data, no register needed)
 
 1. Open the **Production install link** (Sharing ON — see the gate below), choose your site, review the five scopes and **Install**.
-2. Jira → **Apps → Renewal Desk**. First run opens the three-step setup wizard. Press **Start with sample data** → **Save** → **Open dashboard**. No register is needed to see the product work: eight sample contracts load with a spread of grades and one needs-checking row.
-3. Open any row. Every point shows its rule, its inputs, its formula and its source. On the verification fixture date (as of 2026-12-14) `CT-1004` (SK Networks) is 68/100 Warning: notice deadline near +25, +9.8% price +5, term 12→36 months +15, auto-renewal +10, 0.96-month penalty +5, 2 incidents +8 — scores follow the calendar date you open it, the rules do not. `CT-1006` has two empty cells, so two rules are skipped and the row says **needs checking** instead of pretending to be safe.
-4. Press **Create review issue**. The Jira Task description carries the score, every reason with its formula, the checklist for that grade and the source links; the due date is the notice deadline. Press it again: it finds and opens the same issue (label `renewal-desk-<contractId>-<year>`) instead of creating a duplicate.
-5. Call the MCP tools (see the activation path below): *list renewals inside 30 days*, *explain CT-1004*, *create the review issue for CT-1004*.
+2. Jira → **Apps → Renewal Desk**. First run opens the three-step setup wizard. Press **Start with sample data** → **Save** → **Open dashboard**.
+3. **Flow ①** — the ROI banner shows `₩34.6M` at-risk ARR, `D-22` next renewal, `D-5` next notice deadline and the CT-1002 clause. Eight sample contracts load with a spread of grades and one needs-checking row.
+4. **Flow ②** — open any row. Every point shows its rule, its inputs, its formula and its source. On the verification fixture date (as of 2026-12-14) `CT-1004` (SK Networks) is 68/100 Warning: notice deadline near +25, +9.8% price +5, term 12→36 months +15, auto-renewal +10, 0.96-month penalty +5, 2 incidents +8 — scores follow the calendar date you open it, the rules do not. `CT-1006` has two empty cells, so two rules are skipped and the row says **needs checking** instead of pretending to be safe.
+5. **Flow ③** — press **Escalate to Jira — 1 click** on the banner or **Create review issue** in the detail. The Jira Task description carries the score, every reason with its formula, the clause quote, the checklist for that grade and the source links; the due date is the notice deadline. Press it again: it finds and opens the same issue (label `renewal-desk-<contractId>-<year>`) instead of creating a duplicate. The issue panel shows the same risk on that issue.
+6. **Rovo** — call *list renewals inside 30 days*, *explain CT-1004*, *create the review issue for CT-1004* (activation path below).
 
 ## MCP activation path
 
@@ -47,36 +91,45 @@ Do this before the install link goes into Devpost. A development-environment lin
 3. **Verify the URL in a logged-out window.** Open the link in a private/incognito browser → sign in → pick a second Atlassian site where you are an admin → the consent screen lists `read:confluence-content.all`, `search:confluence`, `read:jira-work`, `write:jira-work`, `storage:app` → Install → Jira → Apps → Renewal Desk → the wizard renders and **Start with sample data** loads 8 rows with no error.
 4. **Submit that Production URL** in the Devpost "Try it out" / install-link field, and show the same link at the start of the video.
 
+## Runs on Atlassian
+
+Renewal Desk is built to meet Atlassian's **Runs on Atlassian** bar:
+
+- Functions run on Forge's Atlassian-hosted runtime (`nodejs24.x`, 256 MB, arm64); there is no external server.
+- **No external egress:** the code never calls `fetch`, the manifest declares no `external` permissions, and the only scopes are the five Atlassian APIs the adapter calls (`read:confluence-content.all`, `search:confluence`, `read:jira-work`, `write:jira-work`, `storage:app`) — exactly one write scope.
+- **No hardcoded tokens or secrets:** no API keys, tokens, passwords or `process.env` reads exist in the shipped code. `tests/manifest.test.js` asserts this on every run.
+- Data stays in Forge app storage inside the site; the only write is the Jira review issue the user asks for.
+
 ## Local development (detail)
 
 ```bash
 npm install
-npm test          # 72 tests, no network, no site
+npm test          # 89 tests, no network, no site
 npm run build:ui  # bundles ui/main.js -> static/main.js
-npm run demo      # prints the scored sample register
-node scripts/preview.mjs  # writes static/preview.html (dashboard, detail, wizard)
+npm run demo      # prints the ROI banner and the scored sample register
+node scripts/preview.mjs  # writes static/preview.html (dashboard, detail, permission fallback, wizard)
 ```
 
 Nothing else is required to run the tests — the Forge adapter (`src/adapters/forgePorts.js`) is not imported by them.
 
 ```
-src/domain/    pure logic: contracts, rules, risk, register parser, issue builder, settings, CQL search
-src/service.js sync / dashboard / detail / create-issue flows over injected ports
+src/domain/    pure logic: contracts, rules, risk + ROI, register parser, issue builder, settings, CQL search, permission fallback
+src/service.js sync / dashboard / detail / create-issue flows over injected ports (+ permission fallback, requestAccess)
 src/adapters/  the only file that talks to Atlassian
 src/resolvers/ Custom UI resolver (one action switch, errors as data)
-src/mcp/       the three MCP tools
+src/mcp/       the three MCP tools (each answer leads with the ROI line)
 ui/            Custom UI source (plain JavaScript, no framework)
-tests/         72 tests + fake ports + Confluence register fixture
-docs/          DEVPOST_SUBMISSION.md — final English Devpost draft
+tests/         89 tests + fake ports + Confluence register fixture
+docs/          DEVPOST_SUBMISSION.md · GOLDEN_FLOWS.md
 ```
 
 ## Manifest notes
 
-- **Scopes are the five APIs the adapter actually calls:** `read:confluence-content.all` (register page body, Confluence v2 page API), `search:confluence` (wizard page search, `/wiki/rest/api/search`), `read:jira-work` (incident JQL and duplicate lookup), `write:jira-work` (issue create — the only write), `storage:app`. The unused `read:confluence-content.summary` scope was removed and `search:confluence` added, because the search endpoint requires it.
+- **Scopes are the five APIs the adapter actually calls:** `read:confluence-content.all` (register page body, Confluence v2 page API), `search:confluence` (wizard page search, `/wiki/rest/api/search`), `read:jira-work` (incident JQL, duplicate lookup, recent-incidents fallback query), `write:jira-work` (issue create — the only write), `storage:app`. The unused `read:confluence-content.summary` scope was removed and `search:confluence` added, because the search endpoint requires it.
 - **No unused functions:** every `modules.function` key is referenced by a module resolver or an action; tools and action keys match one to one (checked by `tests/manifest.test.js`).
 - **`app.rovo` and the local schema lag:** the published `@forge/manifest` 13.10.0 JSON schema still flags `app.rovo` as an additional property; the manifest reference documents it and CLI 16.1.0 accepts it (see the Atlassian Developer Community thread of 2026-12-15/18). From 2027-01-05 the CLI requires it for `rovo:mcp` apps. If a deploy on an older CLI ever rejects the field, remove only the six-line `rovo:` block, deploy, and re-deploy with an updated CLI before any change after 2027-01-05.
 - **`app.id`** stays a placeholder until the app is registered — that is the first half of the Production install gate above.
 
 ## Data and privacy
 
-The register text, the cached scores and the settings stay in Forge app storage inside the site (`renewalDesk.settings`, `renewalDesk.cache.v1`). No external server, no analytics, no secret. The only write is the Jira review issue the user asks for, and duplicates are prevented by the label `renewal-desk-<contract>-<year>`.
+The register text, the cached scores and the settings stay in Forge app storage inside the site (`renewalDesk.settings`, `renewalDesk.cache.v1`). No external server, no analytics, no secret. The only write is the Jira review issue the user asks for, and duplicates are prevented by the label `renewal-desk-<contract>-<year>`. When the register page cannot be read, the app shows guidance and alternative evidence instead of guessing.

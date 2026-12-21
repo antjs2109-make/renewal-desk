@@ -27,6 +27,58 @@ function noticeText(row) {
   return `${row.daysToNotice}d left <span class="muted">(${escapeHtml(row.noticeDeadline)})</span>`;
 }
 
+function ddayText(days) {
+  if (days === null || days === undefined) return '—';
+  return days >= 0 ? `D-${days}` : `D+${Math.abs(days)}`;
+}
+
+/** Top-of-page ROI banner: at-risk ARR, renewal D-day, clause quote, 1-click escalation. */
+function roiBanner(roi, state) {
+  if (!roi) return '';
+  const n = roi.nextNotice;
+  const r = roi.nextRenewal;
+  const clause = roi.topClause
+    ? `<blockquote class="roi__clause" data-testid="roi-clause">“${escapeHtml(roi.topClause.clause)}”<cite> — ${escapeHtml(
+        roi.topClause.contractId
+      )} ${escapeHtml(roi.topClause.vendor)}, ${escapeHtml(roi.topClause.sourceLabel)}</cite></blockquote>`
+    : '<p class="muted small">No contract clause recorded in the register yet.</p>';
+  const esc = roi.escalate;
+  return `<section class="roi" data-testid="roi-banner">
+    <div class="roi__metrics">
+      <div class="roi__metric" data-testid="roi-arr">
+        <span class="roi__label">At-risk ARR</span>
+        <strong class="roi__num">${escapeHtml(roi.atRiskArrText)}</strong>
+        <span class="muted small">${roi.atRiskCount} warning contract(s) · watch ${escapeHtml(roi.watchArrText)}</span>
+      </div>
+      <div class="roi__metric" data-testid="roi-renewal">
+        <span class="roi__label">Next renewal</span>
+        <strong class="roi__num">${r ? ddayText(r.daysToRenewal) : '—'}</strong>
+        <span class="muted small">${
+          r ? `${escapeHtml(r.renewalDate)} · ${escapeHtml(r.contractId)} ${escapeHtml(r.vendor)}` : 'no renewal date in the register'
+        }</span>
+      </div>
+      <div class="roi__metric" data-testid="roi-notice">
+        <span class="roi__label">Next notice deadline</span>
+        <strong class="roi__num">${n ? ddayText(n.daysToNotice) : '—'}</strong>
+        <span class="muted small">${
+          n ? `${escapeHtml(n.noticeDeadline)} · ${escapeHtml(n.contractId)} ${escapeHtml(n.vendor)}` : 'no notice deadline in the register'
+        }</span>
+      </div>
+    </div>
+    ${clause}
+    <div class="roi__action">
+      ${
+        esc
+          ? `<button class="btn btn--primary" data-action="escalate" data-id="${escapeHtml(esc.contractId)}" ${
+              state.busy ? 'disabled' : ''
+            }>Escalate to Jira — 1 click (${escapeHtml(esc.contractId)})</button>`
+          : ''
+      }
+      <span class="muted small">Creates the review issue with the score, the formulas, this clause and the checklist. A second click opens the same issue.</span>
+    </div>
+  </section>`;
+}
+
 export function renderDashboard(state) {
   const { dash } = state;
   const s = dash.summary;
@@ -50,7 +102,20 @@ export function renderDashboard(state) {
   const syncChip =
     dash.sync.source === 'sample'
       ? '<span class="chip chip--sample">Sample data</span>'
-      : `<span class="chip chip--${dash.sync.status}">${escapeHtml(dash.sync.status)}</span>`;
+      : `<span class="chip chip--${escapeHtml(dash.sync.status)}">${escapeHtml(dash.sync.status)}</span>`;
+
+  const fallbackBanner = state.fallback
+    ? `<div class="banner banner--warn" data-testid="fallback-banner"><strong>Showing the cached register.</strong> ${escapeHtml(
+        state.fallback.guidance?.message || 'Confluence access is needed.'
+      )} <button class="btn btn--subtle" data-action="request-access">Get request message</button></div>`
+    : '';
+  const escalationBanner = state.escalation
+    ? `<div class="banner banner--ok" data-testid="escalation-result">${
+        state.escalation.created ? 'Jira escalation created: ' : 'Review issue already exists: '
+      }<a href="${escapeHtml(state.escalation.url)}" target="_blank" rel="noreferrer">${escapeHtml(
+        state.escalation.key
+      )}</a></div>`
+    : '';
 
   return `<div class="app" data-testid="dashboard">
     <header class="topbar">
@@ -65,6 +130,11 @@ export function renderDashboard(state) {
         <button class="btn btn--subtle" data-action="wizard">Setup</button>
       </div>
     </header>
+    ${roiBanner(dash.roi, state)}
+    ${fallbackBanner}
+    ${state.access ? `<div class="banner banner--ok" data-testid="access-request">${escapeHtml(state.access.requestMessage)}</div>` : ''}
+    ${escalationBanner}
+    ${state.error ? `<div class="banner banner--err" data-testid="dashboard-error">${escapeHtml(state.error)}</div>` : ''}
     ${state.notice ? `<div class="banner banner--ok" data-testid="notice">${escapeHtml(state.notice)}</div>` : ''}
     ${unreadable}
     <section class="cards">
@@ -149,6 +219,15 @@ export function renderDetail(state) {
         <ul class="findings">${a.findings.map(findingCard).join('')}</ul>
       </div>
       <aside class="detail__side">
+        ${
+          a.clause
+            ? `<div class="clause" data-testid="contract-clause"><h2>Contract clause</h2><blockquote>“${escapeHtml(
+                a.clause
+              )}”</blockquote><p class="muted small">${escapeHtml(
+                a.source?.kind === 'confluence' ? 'Quoted from the Confluence contract register' : 'Quoted from the sample register'
+              )}</p></div>`
+            : ''
+        }
         <h2>Contract facts</h2>
         <dl class="facts">${facts(c)}</dl>
         <button class="btn btn--primary" data-action="create" ${state.busy ? 'disabled' : ''}>Create review issue</button>
@@ -194,6 +273,53 @@ export function renderWizard(state) {
   </div>`;
 }
 
+export function renderPermissionFallback(state) {
+  const fb = state.fallback || {};
+  const g = fb.guidance || {};
+  const alt = fb.alternative || {};
+  const cached = alt.cached;
+  const incidents = alt.recentIncidents || [];
+  const incidentItems = incidents.length
+    ? `<ul class="incidents" data-testid="alt-incidents">${incidents
+        .map((i) => `<li><strong>${escapeHtml(i.key)}</strong> ${escapeHtml(i.summary || '')}</li>`)
+        .join('')}</ul>`
+    : '<p class="muted">No Jira incident issues labelled <code>incident</code> in the last 12 months.</p>';
+  const cachedBlock = cached
+    ? `<p data-testid="alt-cached">Cached register: <strong>${cached.count}</strong> contract(s), last synced ${escapeHtml(
+        cached.syncedAt || 'earlier'
+      )}.</p>`
+    : '<p class="muted" data-testid="alt-cached">No cached register yet.</p>';
+  return `<div class="app" data-testid="permission-fallback">
+    <header class="topbar">
+      <div><h1>Renewal Desk</h1><p class="sub">Contract renewals for manufacturing procurement</p></div>
+      <span class="chip chip--error">permission needed</span>
+    </header>
+    ${
+      state.access
+        ? `<div class="banner banner--ok" data-testid="access-request">${escapeHtml(state.access.requestMessage)}</div>`
+        : ''
+    }
+    <div class="banner banner--warn" data-testid="access-guidance">
+      <strong>${escapeHtml(g.title || 'Confluence did not share the contract register')}</strong>
+      <p>${escapeHtml(g.message || '')}</p>
+      ${g.requestUrl ? `<p><a href="${escapeHtml(g.requestUrl)}" target="_blank" rel="noreferrer">Open the Confluence page</a></p>` : ''}
+      <ol class="steps">${(g.steps || []).map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ol>
+      <button class="btn" data-action="request-access">Get request message</button>
+    </div>
+    <section class="fallback" data-testid="alternative-evidence">
+      <h2>What can still be shown</h2>
+      ${cachedBlock}
+      <h3>Recent Jira incident issues</h3>
+      ${incidentItems}
+    </section>
+    <div class="fallback__actions">
+      <button class="btn btn--primary" data-action="fallback-retry">Sync again</button>
+      <button class="btn" data-action="fallback-wizard">Choose another page</button>
+      <button class="btn" data-action="fallback-sample">Use sample data</button>
+    </div>
+  </div>`;
+}
+
 export function render(state) {
   if (state.phase === 'loading') {
     return '<div class="app app--center" data-testid="loading"><p>Loading renewals…</p></div>';
@@ -201,13 +327,26 @@ export function render(state) {
   if (state.phase === 'fatal') {
     return `<div class="app app--center" data-testid="fatal"><h1>Renewal Desk could not start</h1><p>${escapeHtml(state.error)}</p><button class="btn" data-action="retry">Try again</button></div>`;
   }
+  if (state.phase === 'permission-fallback') return renderPermissionFallback(state);
   if (state.phase === 'wizard') return renderWizard(state);
   if (state.phase === 'detail') return renderDetail(state);
   return renderDashboard(state);
 }
 
 export function createApp({ root, invoke }) {
-  const state = { phase: 'loading', dash: null, detail: null, issue: null, error: null, notice: null, busy: false, wizardStep: 1 };
+  const state = {
+    phase: 'loading',
+    dash: null,
+    detail: null,
+    issue: null,
+    error: null,
+    notice: null,
+    busy: false,
+    wizardStep: 1,
+    fallback: null,
+    access: null,
+    escalation: null
+  };
 
   const paint = () => {
     root.innerHTML = render(state);
@@ -227,10 +366,16 @@ export function createApp({ root, invoke }) {
       state.dash = dash;
       state.notice = notice;
       state.error = null;
+      state.fallback = dash.fallback || null;
+      state.settings = dash.settings;
+      if (dash.fallback && !(dash.rows && dash.rows.length)) {
+        state.phase = 'permission-fallback';
+        paint();
+        return;
+      }
       const firstRun = dash.settings?.lastSyncStatus === 'never' && dash.sync.source !== 'sample';
       state.phase = firstRun ? 'wizard' : 'dashboard';
       state.wizardStep = firstRun ? 1 : state.wizardStep;
-      state.settings = dash.settings;
     } catch (err) {
       state.phase = 'fatal';
       state.error = err.message;
@@ -257,12 +402,56 @@ export function createApp({ root, invoke }) {
     try {
       const res = await call('sync', {});
       state.busy = false;
+      if (res.status === 'permission-denied') {
+        state.fallback = res.fallback;
+        state.access = null;
+        state.phase = 'permission-fallback';
+        paint();
+        return;
+      }
       await loadDashboard(res.message);
     } catch (err) {
       state.busy = false;
       state.error = err.message;
       paint();
     }
+  }
+
+  async function escalate(contractId) {
+    state.busy = true;
+    state.error = null;
+    state.escalation = null;
+    paint();
+    try {
+      const res = await call('createReviewIssue', { contractId });
+      state.busy = false;
+      state.escalation = { key: res.issue.key, url: res.issue.url, created: Boolean(res.created) };
+    } catch (err) {
+      state.busy = false;
+      state.error = err.message;
+    }
+    paint();
+  }
+
+  async function requestAccessMessage() {
+    try {
+      const res = await call('requestAccess');
+      state.access = res;
+    } catch (err) {
+      state.error = err.message;
+    }
+    paint();
+  }
+
+  async function useSample() {
+    try {
+      await call('saveSettings', { settings: { sampleMode: true } });
+    } catch (err) {
+      state.error = err.message;
+      paint();
+      return;
+    }
+    await loadDashboard();
   }
 
   async function createIssue() {
@@ -301,6 +490,15 @@ export function createApp({ root, invoke }) {
     }
     if (action === 'sync') return void doSync();
     if (action === 'create') return void createIssue();
+    if (action === 'escalate') return void escalate(target.dataset.id);
+    if (action === 'request-access') return void requestAccessMessage();
+    if (action === 'fallback-retry') return void doSync();
+    if (action === 'fallback-wizard') {
+      state.phase = 'wizard';
+      state.wizardStep = 1;
+      return paint();
+    }
+    if (action === 'fallback-sample') return void useSample();
     if (action === 'wizard') {
       state.phase = 'wizard';
       state.wizardStep = 1;
@@ -333,6 +531,11 @@ export function createApp({ root, invoke }) {
         .then((res) => {
           state.syncMessage = res.message;
           state.busy = false;
+          if (res.status === 'permission-denied') {
+            state.fallback = res.fallback;
+            state.phase = 'permission-fallback';
+            return paint();
+          }
           return loadDashboard();
         })
         .catch((err) => {

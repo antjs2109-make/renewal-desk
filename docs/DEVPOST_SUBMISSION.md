@@ -4,7 +4,7 @@
 **Deadline:** 2026-12-22 12:00 PST = **2026-12-23 05:00 KST**
 **Category:** Apps for Specialized Industries — Manufacturing
 **Bonus:** Best app with Atlassian MCP (`rovo:mcp`)
-**Status:** final English draft, aligned 1:1 with the code in this folder and the verification run of **2026-12-20 KST**. Nothing is deployed yet — the production deploy, install link, video and Devpost submission are the human steps listed in §13 and in `README.md`.
+**Status:** final English draft, aligned 1:1 with the code in this folder and the verification run of **2026-12-21 KST** (after Gemini `Re: Q-1221-02 ②`: ROI banner, Confluence permission fallback, three golden flows). Nothing is deployed yet — the production deploy, install link, video and Devpost submission are the human steps listed in §13 and in `README.md`.
 
 ---
 
@@ -36,11 +36,15 @@ I work in general affairs and operations at a manufacturer. I have written that 
 ## 5. What it does
 
 ```
-Renewal Desk installs into Jira and Confluence. From a Confluence contract register page it reads one row per contract: vendor, item, current and new unit price, current and new term, renewal date, notice deadline, auto-renewal flag, penalty rate, sole-source flag, alternative suppliers. From Jira it reads incident issues linked to that vendor in the last twelve months.
+Renewal Desk installs into Jira and Confluence. From a Confluence contract register page it reads one row per contract: vendor, item, current and new unit price, current and new term, renewal date, notice deadline, auto-renewal flag, penalty rate, sole-source flag, alternative suppliers, and the contract clause. From Jira it reads incident issues linked to that vendor in the last twelve months.
+
+The dashboard opens with an ROI banner: the at-risk ARR total (annualised renewal value of warning contracts), the next renewal D-day, the next notice deadline, a quote of the contract clause from the worst at-risk contract, and a one-click "Escalate to Jira" button. The same line leads every Rovo answer.
 
 Seven rules turn those facts into a score from 0 to 100 and a grade — safe, watch, warning (defaults: watch from 30, warning from 60, both editable). Every point carries its own evidence: the rule id, the input values, the formula, and a link to the Confluence page or the Jira issue it came from. When an input is empty the rule is skipped and the row is marked "needs checking" — an empty cell is never scored as safe.
 
-One click creates a renewal review issue whose description already contains the score, the reason for every point, the source links and the checklist for that grade; the due date is the notice deadline. If a review issue already exists for that contract and renewal year, the app opens it instead of creating a duplicate.
+One click creates a renewal review issue whose description already contains the score, the reason for every point, the clause quote, the source links and the checklist for that grade; the due date is the notice deadline. If a review issue already exists for that contract and renewal year, the app opens it instead of creating a duplicate.
+
+If the Confluence page is not shared with the account, the app does not crash: it explains how to request access (with a ready-to-send message), shows the cached register if there is one, and lists recent Jira incident issues as alternative evidence.
 
 First run is a three-step wizard: pick the register page (or press "Start with sample data"), set thresholds and the Jira project, sync. Sample mode is one click and seeds eight contracts that cover every rule, three grades and the missing-input path, so the product can be seen working without a register.
 
@@ -50,14 +54,14 @@ The same engine is exposed as three MCP tools, so a Rovo agent — or any MCP cl
 ## 6. How we built it
 
 ```
-Renewal Desk is a Forge app on the nodejs24.x runtime (256 MB, arm64), written in plain JavaScript (ES modules) — no framework and no TypeScript build step. The Custom UI is a small string-rendering app with event delegation, bundled by esbuild into one 103.8 KB file; the styling follows Atlassian's colour palette and 8px grid.
+Renewal Desk is a Forge app on the nodejs24.x runtime (256 MB, arm64), written in plain JavaScript (ES modules) — no framework and no TypeScript build step. The Custom UI is a small string-rendering app with event delegation, bundled by esbuild into one 109.7 KB file; the styling follows Atlassian's colour palette and 8px grid.
 
-The rule engine, the register parser, the issue builder and the CQL helpers are pure functions with no Forge imports, so the whole product logic runs offline in a node:test suite: 72 tests, including hand-computed scores (CT-1004 = 68, CT-1003 = 23), every rule boundary, a parser fixture written in Confluence storage format, manifest validation (tool → action → handler chain, scope-to-API alignment, no unused functions), and jsdom tests that click through the dashboard, open a contract and create the review issue against the real resolver with only the Forge bridge faked.
+The rule engine, the register parser, the issue builder, the ROI summary and the permission-fallback classification are pure functions with no Forge imports, so the whole product logic runs offline in a node:test suite: 89 tests, including hand-computed scores (CT-1004 = 68, CT-1003 = 23), every rule boundary, a parser fixture written in Confluence storage format, manifest validation (tool → action → handler chain, scope-to-API alignment, no unused functions, Runs on Atlassian), and jsdom tests that click through the dashboard, the ROI banner escalation, the detail view, the permission fallback scene and the review issue against the real resolver with only the Forge bridge faked.
 
-One thin adapter talks to Atlassian: a Confluence v2 page read for the register body (storage format), a CQL title search for the setup wizard (the query is built with URLSearchParams so a page title with quotes or spaces cannot break it), a Jira JQL search for incident history and duplicate lookup, and a Jira issue create with an ADF description. Settings and the cached register live in Forge app storage, so nothing leaves the site.
+One thin adapter talks to Atlassian: a Confluence v2 page read for the register body (storage format), a CQL title search for the setup wizard (the query is built with URLSearchParams so a page title with quotes or spaces cannot break it), a Jira JQL search for incident history and duplicate lookup, a recent-incident query used by the permission fallback, and a Jira issue create with an ADF description. Settings and the cached register live in Forge app storage, so nothing leaves the site.
 
 The manifest declares a Jira global page, a Jira issue panel sharing the same Custom UI bundle, three rovo:mcp actions (list-upcoming-renewals GET, get-renewal-risk GET, create-review-issue CREATE) and app.rovo metadata (tag rnewldsk). app.rovo becomes mandatory for rovo:mcp apps on 5 January 2027, which is inside the judging window, so it is declared now.
-The scopes are the five the adapter actually calls: read:confluence-content.all, search:confluence, read:jira-work, write:jira-work and storage:app — exactly one write scope and no external egress.
+The scopes are the five the adapter actually calls: read:confluence-content.all, search:confluence, read:jira-work, write:jira-work and storage:app — exactly one write scope and no external egress. That also meets Atlassian's Runs on Atlassian bar: functions run on Atlassian's runtime, no fetch, no external permissions, no secrets.
 ```
 
 ## 7. Challenges
@@ -73,11 +77,12 @@ The third was the Forge plumbing that only shows up on someone else's site: Forg
 ## 8. Accomplishments
 
 ```
-- A working product, not a mock: seven rules, a 0–100 score with safe/watch/warning grades (watch 30, warning 60, both editable), a needs-checking path for missing inputs, and a Jira issue whose description is generated from the same numbers the screen shows.
-- 72/72 automated tests passing offline (node:test + jsdom), including hand-computed scores, boundary values, a Confluence storage-format parser fixture, manifest chain validation and click-through UI tests.
-- Eight sample contracts covering every rule, three grades and the missing-input path, loaded in one click with no register.
+- A working product, not a mock: seven rules, a 0–100 score with safe/watch/warning grades (watch 30, warning 60, both editable), a needs-checking path for missing inputs, a top ROI banner (at-risk ARR, renewal D-day, clause quote, one-click escalation) and a Jira issue whose description is generated from the same numbers the screen shows.
+- 89/89 automated tests passing offline (node:test + jsdom), including hand-computed scores, boundary values, a Confluence storage-format parser fixture, manifest chain validation, Runs on Atlassian checks and click-through UI tests including the permission fallback scene.
+- Eight sample contracts covering every rule, three grades, the missing-input path and a clause column, loaded in one click with no register.
+- Graceful permission fallback: a 401/403 on the Confluence register page shows access-request guidance with a ready-to-send message, keeps the cached register if one exists, and lists recent Jira incident issues as alternative evidence.
 - Duplicate-safe issue creation: a second click finds and opens the existing issue via the label renewal-desk-<contractId>-<year>.
-- Three MCP tools that call the same engine: list-upcoming-renewals, get-renewal-risk, create-review-issue — so an agent sees exactly the numbers a person sees.
+- Three MCP tools that call the same engine: list-upcoming-renewals, get-renewal-risk, create-review-issue — each answer leads with the same ROI line the dashboard shows, so an agent sees exactly the numbers a person sees.
 - Lean Forge surface: five scopes tied one-to-one to the API calls the adapter makes, no external egress, no secrets, Forge app storage only.
 - A manifest checked against the Forge manifest reference, with app.rovo metadata in place for the 2027-01-05 requirement and no unused functions or actions.
 ```
@@ -99,31 +104,31 @@ forge, javascript, nodejs, custom-ui, forge-api, forge-bridge, esbuild, node-tes
 ```
 The app declares a rovo:mcp module exposing three actions as tools:
 
-- list-upcoming-renewals (GET) — renewals whose notice deadline falls inside a window, worst first, with days left and grade. Contracts with no notice deadline are counted separately rather than shown as due.
-- get-renewal-risk (GET) — one contract, rule by rule, with the input values, the formula and the source for every point, plus the existing review issue if there is one.
-- create-review-issue (CREATE) — creates the Jira review issue with the numbers, formulas and checklist; returns the existing issue instead of duplicating it.
+- list-upcoming-renewals (GET) — leads with the ROI line (at-risk ARR, next renewal D-day, next notice deadline, clause quote), then renewals whose notice deadline falls inside a window, worst first, with days left and grade. Contracts with no notice deadline are counted separately rather than shown as due.
+- get-renewal-risk (GET) — one contract, rule by rule, with the input values, the formula and the source for every point, the clause quote from the register, plus the existing review issue if there is one.
+- create-review-issue (CREATE) — creates the Jira review issue with the numbers, formulas, clause quote and checklist; returns the existing issue instead of duplicating it.
 
-All three call the same service as the UI, so an agent and a human see identical numbers. In Rovo Studio the tools are available to a custom agent after install. For an external MCP client, a site or org admin enables them once per site: admin.atlassian.com → Apps → Sites → <site> → Connected apps → Renewal Desk → Actions → View app details → Tools selection → enable the tools. Third-party clients then connect to https://mcp.atlassian.com/forge/<appId> with OAuth. The manifest includes app.rovo metadata (tag rnewldsk, description and keywords inside the documented limits) so the app keeps deploying after 5 January 2027.
+All three call the same service as the UI and every answer opens with the same ROI line, so an agent and a human see identical numbers. If the Confluence register page is not readable, list-upcoming-renewals returns the permission guidance and the alternative evidence instead of an empty list. In Rovo Studio the tools are available to a custom agent after install. For an external MCP client, a site or org admin enables them once per site: admin.atlassian.com → Apps → Sites → <site> → Connected apps → Renewal Desk → Actions → View app details → Tools selection → enable the tools. Third-party clients then connect to https://mcp.atlassian.com/forge/<appId> with OAuth. The manifest includes app.rovo metadata (tag rnewldsk, description and keywords inside the documented limits) so the app keeps deploying after 5 January 2027.
 ```
 
-## 12. Verification evidence (2026-12-20 KST)
+## 12. Verification evidence (2026-12-21 KST)
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Test suite (Node v22.14.0) | `npm test` | **72 tests, 72 pass, 0 fail** |
-| Test suite (Node v26.13.0) | `node --test tests/*.test.js` | **72 pass, 0 fail** |
+| Test suite (Node v22.14.0) | `npm test` | **89 tests, 89 pass, 0 fail** |
+| Test suite (Node v26.13.0) | `node --test tests/*.test.js` | **89 pass, 0 fail** |
 | Syntax check (all `src/`, `ui/`, `scripts/`, `tests/`, `data/`) | `node --check <file>` per file | 0 errors |
-| Custom UI bundle | `npm run build:ui` | `static/main.js` 103.8 KB |
-| Sample register output (fixture date 2026-12-14) | `node scripts/demo.mjs list 2026-12-14` | 8 contracts · 2 warning · 3 watch · 3 safe · 1 needs checking · 5 notices inside 30 days; CT-1004 68, CT-1002 71, CT-1003 23 |
-| Static design preview | `node scripts/preview.mjs` | `static/preview.html` — 8 contracts, detail for CT-1004, wizard step 1 |
+| Custom UI bundle | `npm run build:ui` | `static/main.js` 109.7 KB |
+| Sample register output (fixture date 2026-12-14) | `node scripts/demo.mjs list 2026-12-14` | ROI line (₩34.6M at-risk ARR, D-22 renewal, D-5 notice, CT-1002 clause) · 8 contracts · 2 warning · 3 watch · 3 safe · 1 needs checking · 5 notices inside 30 days; CT-1004 68, CT-1002 71, CT-1003 23 |
+| Static design preview | `node scripts/preview.mjs` | `static/preview.html` — dashboard with ROI banner, detail with clause (CT-1004), permission fallback scene, wizard step 1 |
 | Manifest schema (`@forge/manifest` 13.10.0) | local `validate()` | only `app.rovo` flagged as an additional property — published schema lags the manifest reference (documented; CLI 16.1.0 accepts `app.rovo`; mandatory from 2027-01-05) |
-| Secret / PII scan | regex scan for keys, tokens, private keys, JWTs, emails, phone numbers, personal paths | **0 matches** |
+| Secret / PII scan | regex scan for keys, tokens, private keys, JWTs, emails, phone numbers, personal paths + the manifest test | **0 matches** |
 
-The hand-checked figures in the copy above are as of the fixture date 2026-12-14 that the tests pin. When the app is opened on a later date, the notice-deadline rule uses that day, so some grades move; the rules and the formulas do not.
+The hand-checked figures in the copy above are as of the fixture date 2026-12-14 that the tests pin. When the app is opened on a later date, the notice/renewal D-days use that day, so some grades move; the rules and the formulas do not.
 
 ## 13. Before submitting (human steps)
 
 1. Register the Forge app, put the real `app.id` into `manifest.yml`, `forge deploy -e production` (CLI ≥ 13.3.0), turn **Distribution → Sharing ON** and copy the **Production install URL** — verify it in a logged-out window on a second site (see `README.md`, "Production install URL gate").
-2. Record the ≤5-minute video, upload it as **public on YouTube** — shot list and narration in `SUBMISSION_COPY.md` §9.
+2. Record the ≤5-minute video, upload it as **public on YouTube** — shot list and narration in `SUBMISSION_COPY.md` §9 (three chapters: ① detect risk → ② extract the contract evidence → ③ draft the renewal action), beats and expected numbers in `docs/GOLDEN_FLOWS.md`.
 3. Paste §1–§11 of this file into the Devpost form, tick Specialized Industries and Best app with Atlassian MCP, add the screenshots and the install link.
 4. Submit at least 12 hours before 2026-12-23 05:00 KST — submissions cannot be edited after the deadline.

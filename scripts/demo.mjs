@@ -8,6 +8,7 @@
  */
 import { getDashboard, getContract } from '../src/service.js';
 import { createFakePorts } from '../tests/helpers/fakePorts.js';
+import { roiLine } from '../src/mcp/tools.js';
 
 const asOf = process.argv[3] || new Date().toISOString().slice(0, 10);
 const ports = createFakePorts({ today: asOf });
@@ -31,6 +32,7 @@ if (process.argv[2] && !['--list', 'list'].includes(process.argv[2])) {
 const dash = await getDashboard(ports);
 const s = dash.summary;
 console.log(`Renewal Desk — ${dash.sync.source} — as of ${dash.asOf}`);
+console.log(roiLine(dash.roi));
 console.log(`${s.total} contracts | ${s.warning} warning | ${s.watch} watch | ${s.safe} safe | ${s.needsChecking} needs checking | ${s.dueIn30Days} notices inside 30 days\n`);
 const header = ['ID', 'VENDOR', 'NOTICE', 'DAYS', 'SCORE', 'GRADE'];
 console.log(header.join('\t'));

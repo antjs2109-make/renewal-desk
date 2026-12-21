@@ -24,8 +24,9 @@ const settle = async (turns = 6) => {
 function mount({ ports }) {
   const resolver = createResolvers(ports);
   const invoke = (action, payload = {}) => resolver({ payload: { action, ...payload }, context: {} });
-  const root = document.getElementById('root');
-  root.innerHTML = '';
+  // A fresh root per test: listeners from an earlier app must not paint over this one.
+  const root = document.createElement('div');
+  document.body.appendChild(root);
   const app = createApp({ root, invoke });
   return { app, root };
 }
@@ -130,4 +131,102 @@ test('a resolver failure is shown as a sentence, not a blank screen', async () =
   await settle();
   assert.equal(app.state.phase, 'fatal');
   assert.match(root.textContent, /Something went wrong/);
+});
+
+test('the ROI banner tops the dashboard and its Escalate button opens the review issue in one click', async () => {
+  const ports = createFakePorts({ settings: { jiraProjectKey: 'OPS' } });
+  const { app, root } = mount({ ports });
+  app.start();
+  await settle();
+  const banner = root.querySelector('[data-testid="roi-banner"]');
+  assert.ok(banner, 'ROI banner is rendered');
+  assert.match(banner.textContent, /At-risk ARR/);
+  assert.match(banner.textContent, /₩34\.6M/);
+  assert.match(banner.textContent, /Next renewal/);
+  assert.match(banner.textContent, /D-22/);
+  assert.match(banner.textContent, /Next notice deadline/);
+  assert.match(banner.textContent, /D-5/);
+  assert.match(banner.textContent, /Auto-renews for a further 24 months/);
+  assert.match(banner.textContent, /Sample register/);
+  // Banner sits above the summary cards and the contract table.
+  const html = root.innerHTML;
+  assert.ok(html.indexOf('data-testid="roi-banner"') < html.indexOf('class="cards"'));
+  assert.ok(html.indexOf('data-testid="roi-banner"') < html.indexOf('data-testid="contract-table"'));
+
+  click(root, '[data-action="escalate"][data-id="CT-1002"]');
+  await settle();
+  assert.match(root.textContent, /Jira escalation created: OPS-9999/);
+  assert.ok(root.querySelector('[data-testid="escalation-result"] a[href*="OPS-9999"]'));
+});
+
+test('the detail screen quotes the contract clause from the register', async () => {
+  const { app, root } = mount({ ports: createFakePorts() });
+  app.start();
+  await settle();
+  click(root, '[data-action="open"][data-id="CT-1004"]');
+  await settle();
+  const clause = root.querySelector('[data-testid="contract-clause"]');
+  assert.ok(clause);
+  assert.match(clause.textContent, /Auto-renews for 36 months unless written notice is given 15 days before expiry/);
+  assert.match(clause.textContent, /Quoted from the sample register/);
+});
+
+test('a Confluence 403 opens the permission fallback scene with guidance and alternative evidence', async () => {
+  const ports = createFakePorts({
+    settings: { sampleMode: false, lastSyncStatus: 'never' },
+    permissionDenied: true,
+    pages: [{ id: '123', title: 'Contract register 2027', url: 'https://example.atlassian.net/wiki/pages/123' }],
+    recentIncidents: [{ key: 'OPS-2311', summary: 'Inland transport delay' }]
+  });
+  const { app, root } = mount({ ports });
+  app.start();
+  await settle();
+  root.querySelector('form[data-action="search"] input[name="query"]').value = 'contract';
+  root.querySelector('form[data-action="search"]').dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+  await settle();
+  click(root, '[data-action="choose-page"]');
+  await settle();
+  click(root, '[data-action="save-thresholds"]');
+  await settle(10);
+  assert.equal(app.state.phase, 'permission-fallback');
+  assert.match(root.textContent, /didn't share the contract register/);
+  assert.match(root.textContent, /Open the Confluence page/);
+  const alt = root.querySelector('[data-testid="alternative-evidence"]');
+  assert.ok(alt);
+  assert.match(alt.textContent, /No cached register yet/);
+  assert.match(alt.textContent, /OPS-2311/);
+  click(root, '[data-action="request-access"]');
+  await settle();
+  const msg = root.querySelector('[data-testid="access-request"]');
+  assert.ok(msg);
+  assert.match(msg.textContent, /view access/);
+  assert.match(msg.textContent, /wiki\/pages\/123/);
+  // One click back to the sample register from the fallback scene.
+  click(root, '[data-action="fallback-sample"]');
+  await settle(10);
+  assert.equal(app.state.phase, 'dashboard');
+  assert.equal(root.querySelectorAll('tbody tr').length, 8);
+});
+
+test('a cached register still renders with a permission banner instead of a blank screen', async () => {
+  const ports = createFakePorts({
+    page: { body: REGISTER_HTML, title: 'Contract register 2027' },
+    settings: { sampleMode: false, lastSyncStatus: 'never' }
+  });
+  const resolver = createResolvers(ports);
+  await resolver({ payload: { action: 'sync', pageId: '123', title: 'Contract register 2027' }, context: {} });
+  ports.getPage = async () => {
+    const err = new Error('403 Forbidden');
+    err.status = 403;
+    throw err;
+  };
+  await resolver({ payload: { action: 'sync', pageId: '123' }, context: {} });
+  const { app, root } = mount({ ports });
+  app.start();
+  await settle();
+  assert.equal(app.state.phase, 'dashboard');
+  assert.equal(root.querySelectorAll('tbody tr').length, 2);
+  const banner = root.querySelector('[data-testid="fallback-banner"]');
+  assert.ok(banner);
+  assert.match(banner.textContent, /Showing the cached register/);
 });

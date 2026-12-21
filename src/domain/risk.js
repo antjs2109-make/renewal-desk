@@ -12,6 +12,33 @@ export function gradeOf(score, thresholds = GRADE_THRESHOLDS) {
 }
 
 /**
+ * Annualised contract value: the renewal price for the whole term scaled to
+ * twelve months (new price first, current price when the new one is missing).
+ * A 36-month lease at 27,000,000 is 9,000,000 a year. Null when there is no
+ * price to annualise — never guessed.
+ */
+export function annualValueOf(contract) {
+  const price = contract.newUnitPrice ?? contract.currentUnitPrice;
+  const term = contract.newTermMonths ?? contract.currentTermMonths;
+  if (price === null || price === undefined) return null;
+  if (term && term > 0) return Math.round(price * (12 / term));
+  return Math.round(price);
+}
+
+/** Compact money for the ROI banner: ₩34.6M, $1.2M, ₩980K. */
+export function formatMoney(value, currency = 'KRW') {
+  if (value === null || value === undefined || !Number.isFinite(Number(value))) return '—';
+  const symbol =
+    currency === 'KRW' ? '₩' : currency === 'USD' ? '$' : currency === 'EUR' ? '€' : `${currency} `;
+  const n = Number(value);
+  const abs = Math.abs(n);
+  if (abs >= 1e9) return `${symbol}${(n / 1e9).toFixed(abs >= 1e10 ? 0 : 1)}B`;
+  if (abs >= 1e6) return `${symbol}${(n / 1e6).toFixed(1)}M`;
+  if (abs >= 1e3) return `${symbol}${Math.round(n / 1e3)}K`;
+  return `${symbol}${n.toLocaleString('en-US')}`;
+}
+
+/**
  * @param {object} contract
  * @param {{asOf: string, thresholds?: object}} ctx
  */
@@ -34,8 +61,13 @@ export function assessContract(contract, ctx) {
     checkedRules: findings.filter((f) => f.status !== 'needs-input').length,
     totalRules: findings.length,
     daysToNotice: contract.noticeDeadline ? daysUntil(contract.noticeDeadline, ctx.asOf) : null,
+    daysToRenewal: contract.renewalDate ? daysUntil(contract.renewalDate, ctx.asOf) : null,
     renewalDate: contract.renewalDate,
-    noticeDeadline: contract.noticeDeadline
+    noticeDeadline: contract.noticeDeadline,
+    annualValue: annualValueOf(contract),
+    currency: contract.currency || 'KRW',
+    clause: contract.clause || null,
+    source: contract.source || null
   };
 }
 
@@ -80,6 +112,77 @@ export function toRow(a) {
     needsChecking: a.needsChecking,
     noticeDeadline: a.noticeDeadline,
     daysToNotice: a.daysToNotice,
-    renewalDate: a.renewalDate
+    renewalDate: a.renewalDate,
+    daysToRenewal: a.daysToRenewal,
+    annualValue: a.annualValue,
+    clause: a.clause || null
+  };
+}
+
+/**
+ * ROI banner numbers for the top of the dashboard and the Rovo tool output.
+ * At-risk ARR is the annualised value of contracts graded warning; the banner
+ * also carries the nearest notice deadline, the nearest renewal date and the
+ * clause quote from the worst contract that has one in the register.
+ * `assessments` is expected worst-first (sortAssessments).
+ */
+export function roiSummary(assessments, { asOf } = {}) {
+  const warning = assessments.filter((a) => a.grade === 'warning');
+  const watch = assessments.filter((a) => a.grade === 'watch');
+  const atRiskArr = warning.reduce((sum, a) => sum + (a.annualValue || 0), 0);
+  const watchArr = watch.reduce((sum, a) => sum + (a.annualValue || 0), 0);
+  const currencies = [...new Set(warning.map((a) => a.currency || 'KRW'))];
+  const currency = currencies.length === 1 ? currencies[0] : currencies.length === 0 ? 'KRW' : 'MIXED';
+
+  const notices = assessments.filter((a) => a.daysToNotice !== null).sort((a, b) => a.daysToNotice - b.daysToNotice);
+  const nearestNotice = notices[0] || null;
+  const renewals = assessments.filter((a) => a.daysToRenewal !== null).sort((a, b) => a.daysToRenewal - b.daysToRenewal);
+  const nearestRenewal = renewals[0] || null;
+
+  const clauseRow = assessments.find((a) => a.clause) || null;
+  const escalateRow = warning[0] || assessments[0] || null;
+
+  return {
+    asOf: asOf || null,
+    currency,
+    atRiskArr,
+    atRiskCount: warning.length,
+    atRiskArrText: formatMoney(atRiskArr, currency),
+    watchArr,
+    watchArrText: formatMoney(watchArr, currency === 'MIXED' ? 'KRW' : currency),
+    nextNotice: nearestNotice
+      ? {
+          contractId: nearestNotice.contractId,
+          vendor: nearestNotice.vendor,
+          noticeDeadline: nearestNotice.noticeDeadline,
+          daysToNotice: nearestNotice.daysToNotice
+        }
+      : null,
+    nextRenewal: nearestRenewal
+      ? {
+          contractId: nearestRenewal.contractId,
+          vendor: nearestRenewal.vendor,
+          renewalDate: nearestRenewal.renewalDate,
+          daysToRenewal: nearestRenewal.daysToRenewal
+        }
+      : null,
+    topClause: clauseRow
+      ? {
+          contractId: clauseRow.contractId,
+          vendor: clauseRow.vendor,
+          clause: clauseRow.clause,
+          sourceLabel: clauseRow.source?.kind === 'confluence' ? 'Confluence contract register' : 'Sample register',
+          sourceUrl: clauseRow.source?.url || null
+        }
+      : null,
+    escalate: escalateRow
+      ? {
+          contractId: escalateRow.contractId,
+          vendor: escalateRow.vendor,
+          score: escalateRow.score,
+          grade: escalateRow.grade,
+          clause: escalateRow.clause || null
+        }
+      : null
   };
 }

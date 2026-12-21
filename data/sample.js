@@ -20,7 +20,8 @@ export const sampleContracts = [
     "autoRenew": "Y",
     "penaltyRate": "10%",
     "soleSource": "N",
-    "alternativeSuppliers": 3
+    "alternativeSuppliers": 3,
+    "clause": "Auto-renews for 12 months unless written notice is given 15 days before expiry; early termination: 10% of remaining rental fees."
   },
   {
     "id": "CT-1002",
@@ -36,7 +37,8 @@ export const sampleContracts = [
     "autoRenew": "Y",
     "penaltyRate": "35%",
     "soleSource": "N",
-    "alternativeSuppliers": 2
+    "alternativeSuppliers": 2,
+    "clause": "Auto-renews for a further 24 months unless written notice is given 30 days before expiry. Early termination: 35% of the remaining contract value. Price review capped at 15% per renewal."
   },
   {
     "id": "CT-1003",
@@ -52,7 +54,8 @@ export const sampleContracts = [
     "autoRenew": "N",
     "penaltyRate": "0%",
     "soleSource": "Y",
-    "alternativeSuppliers": 0
+    "alternativeSuppliers": 0,
+    "clause": "Sole-source maintenance; renewal price indexed to CPI + 2%. No early termination without cause."
   },
   {
     "id": "CT-1004",
@@ -68,7 +71,8 @@ export const sampleContracts = [
     "autoRenew": "Y",
     "penaltyRate": "8%",
     "soleSource": "N",
-    "alternativeSuppliers": 4
+    "alternativeSuppliers": 4,
+    "clause": "Auto-renews for 36 months unless written notice is given 15 days before expiry. Early termination penalty: 8% of remaining contract value. Device refresh schedule attached as Annex B."
   },
   {
     "id": "CT-1005",
@@ -84,7 +88,8 @@ export const sampleContracts = [
     "autoRenew": "N",
     "penaltyRate": "0%",
     "soleSource": "Y",
-    "alternativeSuppliers": 1
+    "alternativeSuppliers": 1,
+    "clause": "12-month supply at a fixed volume; price renegotiated every 12 months; no auto-renewal."
   },
   {
     "id": "CT-1006",
@@ -100,7 +105,8 @@ export const sampleContracts = [
     "autoRenew": "Y",
     "penaltyRate": "50%",
     "soleSource": "Y",
-    "alternativeSuppliers": 0
+    "alternativeSuppliers": 0,
+    "clause": "Auto-renews annually; 50% termination penalty; sole-source provider for Fab 3. Notice deadline is recorded in the side letter (not in this register)."
   },
   {
     "id": "CT-1007",
@@ -116,7 +122,8 @@ export const sampleContracts = [
     "autoRenew": "N",
     "penaltyRate": "0%",
     "soleSource": "N",
-    "alternativeSuppliers": 2
+    "alternativeSuppliers": 2,
+    "clause": "Annual calibration service; 15% rate increase at renewal; no auto-renewal."
   },
   {
     "id": "CT-1008",
@@ -132,7 +139,8 @@ export const sampleContracts = [
     "autoRenew": "Y",
     "penaltyRate": "25%",
     "soleSource": "Y",
-    "alternativeSuppliers": 0
+    "alternativeSuppliers": 0,
+    "clause": "Auto-renews monthly with a 25% termination fee; sole-source carton supplier for the Hwaseong plant."
   }
 ];
 

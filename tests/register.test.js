@@ -29,6 +29,7 @@ test('the register table wins over a layout table above it', () => {
   assert.equal(parsed.contracts[0].newUnitPrice, 2020000);
   assert.equal(parsed.contracts[0].penaltyRate, 0.1);
   assert.equal(parsed.contracts[0].autoRenew, true);
+  assert.match(parsed.contracts[0].clause, /Auto-renews unless written notice/);
   assert.deepEqual(parsed.missingColumns, []);
 });
 

@@ -47,6 +47,7 @@ body {
 .chip--ok { background: var(--green-soft); color: var(--green); }
 .chip--partial { background: var(--amber-soft); color: var(--amber); }
 .chip--error { background: var(--red-soft); color: var(--red); }
+.chip--permission-denied { background: var(--red-soft); color: var(--red); }
 .chip--never { background: #ebecf0; color: var(--muted); }
 
 .cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 18px 0 22px; }
@@ -108,9 +109,53 @@ body {
 .pages { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 6px; }
 .empty { text-align: center; padding: 48px 0; }
 
+/* ROI banner — top of the dashboard: ARR at risk, D-day, clause, 1-click escalation */
+.roi {
+  background: linear-gradient(135deg, #0b3a82 0%, #0052cc 60%, #2684ff 100%);
+  color: #fff;
+  border-radius: 8px;
+  padding: 16px 18px;
+  margin: 0 0 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 12px 20px;
+  align-items: start;
+}
+.roi__metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.roi__metric { display: flex; flex-direction: column; gap: 1px; }
+.roi__label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.82; }
+.roi__num { font-size: 22px; line-height: 1.15; font-weight: 700; font-variant-numeric: tabular-nums; }
+.roi .muted { color: rgba(255, 255, 255, 0.82); }
+.roi__clause {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid #fff;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 3px;
+  font-size: 13px;
+}
+.roi__clause cite { display: block; margin-top: 4px; font-style: normal; font-size: 11px; opacity: 0.82; }
+.roi__action { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.roi__action .btn--primary { background: #fff; color: #0b3a82; border-color: #fff; font-weight: 600; }
+.roi__action .btn--primary:hover { background: #deebff; }
+
+.clause { background: var(--bg); border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 4px; padding: 10px 14px; margin: 0 0 16px; }
+.clause h2 { margin: 0 0 6px; }
+.clause blockquote { margin: 0; font-size: 13px; }
+
+/* Confluence permission fallback */
+.fallback { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; margin: 0 0 16px; }
+.fallback h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 0 0 10px; }
+.fallback h3 { font-size: 13px; margin: 14px 0 6px; }
+.fallback .steps { margin: 8px 0 10px; padding-left: 20px; }
+.incidents { margin: 0; padding-left: 20px; }
+.fallback__actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
 @media (max-width: 820px) {
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .detail { grid-template-columns: 1fr; }
+  .roi { grid-template-columns: 1fr; }
+  .roi__metrics { grid-template-columns: 1fr; }
 }
 
   .preview-note { max-width: 1080px; margin: 24px auto 0; padding: 0 24px; font: 13px/1.5 sans-serif; color: #6b778c; }
@@ -131,6 +176,34 @@ body {
         <button class="btn btn--subtle" data-action="wizard">Setup</button>
       </div>
     </header>
+    <section class="roi" data-testid="roi-banner">
+    <div class="roi__metrics">
+      <div class="roi__metric" data-testid="roi-arr">
+        <span class="roi__label">At-risk ARR</span>
+        <strong class="roi__num">₩34.6M</strong>
+        <span class="muted small">2 warning contract(s) · watch ₩30.6M</span>
+      </div>
+      <div class="roi__metric" data-testid="roi-renewal">
+        <span class="roi__label">Next renewal</span>
+        <strong class="roi__num">D-22</strong>
+        <span class="muted small">2027-01-05 · CT-1004 SK Networks</span>
+      </div>
+      <div class="roi__metric" data-testid="roi-notice">
+        <span class="roi__label">Next notice deadline</span>
+        <strong class="roi__num">D-5</strong>
+        <span class="muted small">2026-12-19 · CT-1001 Hanwha Office Solutions</span>
+      </div>
+    </div>
+    <blockquote class="roi__clause" data-testid="roi-clause">“Auto-renews for a further 24 months unless written notice is given 30 days before expiry. Early termination: 35% of the remaining contract value. Price review capped at 15% per renewal.”<cite> — CT-1002 Daehan Logistics, Sample register</cite></blockquote>
+    <div class="roi__action">
+      <button class="btn btn--primary" data-action="escalate" data-id="CT-1002" >Escalate to Jira — 1 click (CT-1002)</button>
+      <span class="muted small">Creates the review issue with the score, the formulas, this clause and the checklist. A second click opens the same issue.</span>
+    </div>
+  </section>
+    
+    
+    
+    
     
     
     <section class="cards">
@@ -267,6 +340,7 @@ body {
   </li></ul>
       </div>
       <aside class="detail__side">
+        <div class="clause" data-testid="contract-clause"><h2>Contract clause</h2><blockquote>“Auto-renews for 36 months unless written notice is given 15 days before expiry. Early termination penalty: 8% of remaining contract value. Device refresh schedule attached as Annex B.”</blockquote><p class="muted small">Quoted from the sample register</p></div>
         <h2>Contract facts</h2>
         <dl class="facts"><div class="fact"><dt>Current term</dt><dd>12 months</dd></div><div class="fact"><dt>New term</dt><dd>36 months</dd></div><div class="fact"><dt>Current unit price</dt><dd>24,600,000</dd></div><div class="fact"><dt>New unit price</dt><dd>27,000,000</dd></div><div class="fact"><dt>Renewal date</dt><dd>2027-01-05</dd></div><div class="fact"><dt>Notice deadline</dt><dd>2026-12-20</dd></div><div class="fact"><dt>Auto renewal</dt><dd>yes</dd></div><div class="fact"><dt>Penalty rate</dt><dd>8%</dd></div><div class="fact"><dt>Sole source</dt><dd>no</dd></div><div class="fact"><dt>Alternative suppliers</dt><dd>4</dd></div></dl>
         <button class="btn btn--primary" data-action="create" >Create review issue</button>
@@ -274,6 +348,32 @@ body {
         
       </aside>
     </section>
+  </div>
+<div class="preview-sep"></div>
+<div class="app" data-testid="permission-fallback">
+    <header class="topbar">
+      <div><h1>Renewal Desk</h1><p class="sub">Contract renewals for manufacturing procurement</p></div>
+      <span class="chip chip--error">permission needed</span>
+    </header>
+    
+    <div class="banner banner--warn" data-testid="access-guidance">
+      <strong>Confluence didn't share the contract register with you</strong>
+      <p>Renewal Desk could not read the register page &quot;Contract register 2027&quot; (HTTP 403). The page (or its space) is not shared with this account, so the app will not guess contract values. Ask the page owner for view access, then press Sync again.</p>
+      <p><a href="https://example.atlassian.net/wiki/pages/123" target="_blank" rel="noreferrer">Open the Confluence page</a></p>
+      <ol class="steps"><li>Open the Confluence page &quot;Contract register 2027&quot; and use &quot;Request access&quot;, or send the page owner the message below.</li><li>If the page is restricted by a space admin, ask them to grant view access to you (and the app).</li><li>Meanwhile, use the cached register or the Jira incident history shown below — they need no Confluence access.</li></ol>
+      <button class="btn" data-action="request-access">Get request message</button>
+    </div>
+    <section class="fallback" data-testid="alternative-evidence">
+      <h2>What can still be shown</h2>
+      <p class="muted" data-testid="alt-cached">No cached register yet.</p>
+      <h3>Recent Jira incident issues</h3>
+      <ul class="incidents" data-testid="alt-incidents"><li><strong>OPS-2311</strong> Inland transport delay — Daehan Logistics</li><li><strong>OPS-2388</strong> Laptop lease delivery shortfall — SK Networks</li></ul>
+    </section>
+    <div class="fallback__actions">
+      <button class="btn btn--primary" data-action="fallback-retry">Sync again</button>
+      <button class="btn" data-action="fallback-wizard">Choose another page</button>
+      <button class="btn" data-action="fallback-sample">Use sample data</button>
+    </div>
   </div>
 <div class="preview-sep"></div>
 <div class="app app--wizard" data-testid="wizard">

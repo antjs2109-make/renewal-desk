@@ -133,3 +133,40 @@ test('runtime matches the Forge node runtime and stays small', () => {
   assert.ok(manifest.app.runtime.memoryMB <= 512);
   assert.match(manifest.app.id, /^ari:cloud:ecosystem::app\//);
 });
+
+test('Runs on Atlassian: no external egress and no hardcoded secrets in shipped code', () => {
+  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+  assert.match(readme, /Runs on Atlassian/);
+  // only scopes — no external permissions block
+  assert.deepEqual(Object.keys(manifest.permissions), ['scopes']);
+  assert.ok(!manifest.permissions.scopes.some((s) => s.includes('external')));
+  const files = [
+    '../manifest.yml',
+    '../src/index.js',
+    '../src/service.js',
+    '../src/adapters/forgePorts.js',
+    '../src/resolvers/index.js',
+    '../src/mcp/tools.js',
+    '../ui/app.js',
+    '../ui/main.js',
+    '../data/sample.js'
+  ];
+  const patterns = [
+    /(?:AKIA|ASIA)[0-9A-Z]{16}/,
+    /gh[pousr]_[A-Za-z0-9]{20,}/,
+    /github_pat_[A-Za-z0-9_]{20,}/,
+    /sk-[A-Za-z0-9]{20,}/,
+    /xox[baprs]-[A-Za-z0-9-]{10,}/,
+    /AIza[0-9A-Za-z_-]{35}/,
+    /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+    /eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\./,
+    /(?:api[_-]?key|secret|token|password|passwd)\s*[:=]\s*['"][A-Za-z0-9_\-]{12,}['"]/i,
+    /Bearer\s+[A-Za-z0-9._-]{10,}/
+  ];
+  for (const rel of files) {
+    const text = readFileSync(new URL(rel, import.meta.url), 'utf8');
+    assert.doesNotMatch(text, /process\.env/, `${rel} reads process.env`);
+    assert.doesNotMatch(text, /\bfetch\s*\(/, `${rel} calls fetch`);
+    for (const pattern of patterns) assert.doesNotMatch(text, pattern, `${rel} matches ${pattern}`);
+  }
+});

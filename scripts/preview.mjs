@@ -6,7 +6,7 @@
  *   node scripts/preview.mjs   ->  static/preview.html
  */
 import { writeFile } from 'node:fs/promises';
-import { getDashboard, getContract } from '../src/service.js';
+import { getDashboard, getContract, sync } from '../src/service.js';
 import { createFakePorts } from '../tests/helpers/fakePorts.js';
 import { render } from '../ui/app.js';
 import { readFile } from 'node:fs/promises';
@@ -19,6 +19,19 @@ const detail = await getContract(ports, { contractId: 'CT-1004' });
 const dashboardHtml = render({ phase: 'dashboard', dash, notice: null });
 const detailHtml = render({ phase: 'detail', detail, issue: null, error: null, busy: false });
 const wizardHtml = render({ phase: 'wizard', wizardStep: 1, pages: [{ id: '123', title: 'Contract register 2027' }], settings: {} });
+
+// Confluence permission fallback scene: the page is not shared with this account.
+const deniedPorts = createFakePorts({
+  today: asOf,
+  settings: { sampleMode: false, lastSyncStatus: 'never' },
+  permissionDenied: true,
+  recentIncidents: [
+    { key: 'OPS-2311', summary: 'Inland transport delay — Daehan Logistics' },
+    { key: 'OPS-2388', summary: 'Laptop lease delivery shortfall — SK Networks' }
+  ]
+});
+const deniedSync = await sync(deniedPorts, { pageId: '123', title: 'Contract register 2027' });
+const fallbackHtml = render({ phase: 'permission-fallback', fallback: deniedSync.fallback, access: null });
 
 const css = await readFile(new URL('../ui/styles.css', import.meta.url), 'utf8');
 
@@ -34,8 +47,10 @@ ${dashboardHtml}
 <div class="preview-sep"></div>
 ${detailHtml}
 <div class="preview-sep"></div>
+${fallbackHtml}
+<div class="preview-sep"></div>
 ${wizardHtml}
 </body></html>`;
 
 await writeFile(new URL('../static/preview.html', import.meta.url), page);
-console.log(`wrote static/preview.html — ${dash.rows.length} contracts, detail for CT-1004, wizard step 1`);
+console.log(`wrote static/preview.html — ${dash.rows.length} contracts, detail for CT-1004, permission fallback, wizard step 1`);

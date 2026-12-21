@@ -1,0 +1,234 @@
+# Renewal Desk — final gate evidence (Codegeist 2026) — Gemini Re: Q-1221-02 ② applied
+# run at 2026-12-21 22:27 KST
+# Node v22.14.0 · Node v26.13.0 · @forge/manifest 13.10.0 (offline schema validate) · forge CLI 16.1.0 present (no login/deploy performed)
+
+## 1. npm test — Node v22.14.0
+ok 1 - parseNumber handles register formatting
+ok 2 - parseRate reads percent and fraction forms
+ok 3 - parseFlag only accepts explicit words
+ok 4 - parseDate normalises the three separators and rejects nonsense
+ok 5 - normalizeContract lists every rule input it could not read
+ok 6 - normalizeContract gives a stable id when the register has none
+ok 7 - dedupeContracts keeps the first of an exact repeat
+ok 8 - description carries the score, every hit with its formula and the checklist
+ok 9 - description quotes the contract clause from the register when one is recorded
+ok 10 - an unevaluated rule is described as skipped, with the missing field named
+ok 11 - ADF is a valid doc with a bullet list per hit and no empty paragraphs
+ok 12 - the issue draft is trimmed, labelled and dated
+ok 13 - dedupe labels are stable and URL-safe
+ok 14 - manifest parses and declares the three contest surfaces
+ok 15 - rovo:mcp name and tool keys stay inside the documented limits
+ok 16 - every action resolves to a function handler that the code exports
+ok 17 - actions declare the inputs their handlers read
+ok 18 - UI modules point at a resource that exists, and the resolver is a function
+ok 19 - scopes are the minimum set: read both products, write only Jira issues
+ok 20 - every declared function, action and module entry is actually used
+ok 21 - adapter calls and declared scopes line up one to one
+ok 22 - app.rovo metadata is present and inside its limits
+ok 23 - runtime matches the Forge node runtime and stays small
+ok 24 - Runs on Atlassian: no external egress and no hardcoded secrets in shipped code
+ok 25 - list tool returns the worst renewals inside the window, with days left
+ok 26 - list tool filters by grade and clamps silly windows
+ok 27 - risk tool explains one contract rule by rule
+ok 28 - risk tool asks for an id when it has none
+ok 29 - create tool reports the new issue, and the existing one on the second try
+ok 30 - create tool explains a missing project instead of failing silently
+ok 31 - every MCP answer leads with the same ROI banner line as the dashboard
+ok 32 - list tool explains a permission fallback instead of returning an empty list
+ok 33 - stripTags keeps the text and decodes the entities Confluence writes
+ok 34 - headerToField maps English and Korean headers
+ok 35 - parseTables finds every table on the page
+ok 36 - the register table wins over a layout table above it
+ok 37 - a page without a table says so instead of returning an empty register
+ok 38 - unrecognised headers are rejected with the header list
+ok 39 - missing columns are listed, and the rows still load
+ok 40 - annualValueOf scales the renewal price to twelve months and never guesses
+ok 41 - formatMoney prints compact won and dollar amounts
+ok 42 - ROI banner: at-risk ARR total, renewal D-day, notice D-day, clause quote and escalation target
+ok 43 - the clause column is parsed from the register table
+ok 44 - isPermissionError recognises 403/401 errors in any shape
+ok 45 - accessGuidance gives the page link, a copy-ready message and steps
+ok 46 - R1 boundary: 7 / 30 / 60 days
+ok 47 - R1 marks an overdue notice deadline as a hit, not a negative number
+ok 48 - R2 boundaries: 5% / 10% / 20% and a price drop
+ok 49 - R3: 2x and 3x term extensions
+ok 50 - R5 counts penalty in months of the current price
+ok 51 - R6 needs sole source AND zero alternatives
+ok 52 - R7 needs two incident issues
+ok 53 - missing input is reported, never scored as safe
+ok 54 - score is the plain sum of the rules and never exceeds 100
+ok 55 - grades follow the thresholds
+ok 56 - sorting puts warnings first, then score, then the nearest deadline
+ok 57 - summarize counts what the dashboard header shows
+ok 58 - the same contract always produces the same score (determinism)
+ok 59 - a plain title becomes a title-contains CQL
+ok 60 - a quote in the title is escaped for CQL, not dropped
+ok 61 - a backslash is escaped before the quote it follows
+ok 62 - the query parameters carry the CQL and the limit
+ok 63 - the encoded query has no raw space, quote or backslash
+ok 64 - the limit falls back to 10 for nonsense and carries a real number through
+ok 65 - an empty query still produces a usable query string
+ok 66 - first run shows the eight sample contracts with a spread of grades
+ok 67 - two hand-checked contracts score exactly as worked out on paper
+ok 68 - a contract with empty cells is flagged, not called safe
+ok 69 - sync reads a register table, stores it and reports the unreadable row
+ok 70 - sync without a register and without sample mode asks for one
+ok 71 - an unreadable page becomes a readable error, not a stack trace
+ok 72 - unknown contract id is reported
+ok 73 - creating a review issue writes the numbers, the label and the due date
+ok 74 - a second click returns the existing issue instead of a duplicate
+ok 75 - creating without a project key stops before writing anything
+ok 76 - the dashboard carries the ROI banner numbers
+ok 77 - a Confluence 403 becomes a graceful fallback with guidance and Jira alternative evidence
+ok 78 - a cached register is still served when a later sync is denied, with the fallback attached
+ok 79 - dashboard renders the summary, every contract and the sample banner
+ok 80 - clicking a row opens the detail with the rule cards and their evidence
+ok 81 - the needs-checking banner appears for a contract with empty cells
+ok 82 - creating a review issue shows the issue key, and a second click does not duplicate
+ok 83 - first run without data opens the three step wizard, and sample data is one click
+ok 84 - the wizard loads a real register page and lands on a dashboard of that register
+ok 85 - a resolver failure is shown as a sentence, not a blank screen
+ok 86 - the ROI banner tops the dashboard and its Escalate button opens the review issue in one click
+ok 87 - the detail screen quotes the contract clause from the register
+ok 88 - a Confluence 403 opens the permission fallback scene with guidance and alternative evidence
+ok 89 - a cached register still renders with a permission banner instead of a blank screen
+# tests 89
+# suites 0
+# pass 89
+# fail 0
+# duration_ms 1575.814956
+
+## 2. node --test — Node v26.13.0
+✔ parseNumber handles register formatting (1.74575ms)
+✔ parseRate reads percent and fraction forms (1.07673ms)
+✔ parseFlag only accepts explicit words (0.12438ms)
+✔ parseDate normalises the three separators and rejects nonsense (5.642419ms)
+✔ normalizeContract lists every rule input it could not read (0.69959ms)
+✔ normalizeContract gives a stable id when the register has none (0.11677ms)
+✔ dedupeContracts keeps the first of an exact repeat (0.11718ms)
+✔ description carries the score, every hit with its formula and the checklist (6.911919ms)
+✔ description quotes the contract clause from the register when one is recorded (0.38294ms)
+✔ an unevaluated rule is described as skipped, with the missing field named (0.28304ms)
+✔ ADF is a valid doc with a bullet list per hit and no empty paragraphs (0.34368ms)
+✔ the issue draft is trimmed, labelled and dated (0.40659ms)
+✔ dedupe labels are stable and URL-safe (0.09541ms)
+✔ manifest parses and declares the three contest surfaces (0.65355ms)
+✔ rovo:mcp name and tool keys stay inside the documented limits (0.12894ms)
+✔ every action resolves to a function handler that the code exports (0.13668ms)
+✔ actions declare the inputs their handlers read (0.4504ms)
+✔ UI modules point at a resource that exists, and the resolver is a function (0.12309ms)
+✔ scopes are the minimum set: read both products, write only Jira issues (0.09651ms)
+✔ every declared function, action and module entry is actually used (0.11602ms)
+✔ adapter calls and declared scopes line up one to one (0.27609ms)
+✔ app.rovo metadata is present and inside its limits (0.14868ms)
+✔ runtime matches the Forge node runtime and stays small (0.15769ms)
+✔ Runs on Atlassian: no external egress and no hardcoded secrets in shipped code (4.11392ms)
+✔ list tool returns the worst renewals inside the window, with days left (2.70826ms)
+✔ list tool filters by grade and clamps silly windows (1.33432ms)
+✔ risk tool explains one contract rule by rule (0.50789ms)
+✔ risk tool asks for an id when it has none (0.21088ms)
+✔ create tool reports the new issue, and the existing one on the second try (1.30005ms)
+✔ create tool explains a missing project instead of failing silently (0.15582ms)
+✔ every MCP answer leads with the same ROI banner line as the dashboard (0.84808ms)
+✔ list tool explains a permission fallback instead of returning an empty list (84.956054ms)
+✔ stripTags keeps the text and decodes the entities Confluence writes (1.06463ms)
+✔ headerToField maps English and Korean headers (0.31758ms)
+✔ parseTables finds every table on the page (0.42795ms)
+✔ the register table wins over a layout table above it (1.510209ms)
+✔ a page without a table says so instead of returning an empty register (0.14146ms)
+✔ unrecognised headers are rejected with the header list (0.19942ms)
+✔ missing columns are listed, and the rows still load (0.1615ms)
+✔ annualValueOf scales the renewal price to twelve months and never guesses (0.6027ms)
+✔ formatMoney prints compact won and dollar amounts (42.373557ms)
+✔ ROI banner: at-risk ARR total, renewal D-day, notice D-day, clause quote and escalation target (2.24919ms)
+✔ the clause column is parsed from the register table (0.26123ms)
+✔ isPermissionError recognises 403/401 errors in any shape (0.33424ms)
+✔ accessGuidance gives the page link, a copy-ready message and steps (0.18566ms)
+✔ R1 boundary: 7 / 30 / 60 days (1.98431ms)
+✔ R1 marks an overdue notice deadline as a hit, not a negative number (0.24164ms)
+✔ R2 boundaries: 5% / 10% / 20% and a price drop (0.4397ms)
+✔ R3: 2x and 3x term extensions (0.15451ms)
+✔ R5 counts penalty in months of the current price (0.1538ms)
+✔ R6 needs sole source AND zero alternatives (0.14419ms)
+✔ R7 needs two incident issues (0.47293ms)
+✔ missing input is reported, never scored as safe (0.27658ms)
+✔ score is the plain sum of the rules and never exceeds 100 (0.35755ms)
+✔ grades follow the thresholds (1.00634ms)
+✔ sorting puts warnings first, then score, then the nearest deadline (0.16996ms)
+✔ summarize counts what the dashboard header shows (0.21687ms)
+✔ the same contract always produces the same score (determinism) (1.24457ms)
+✔ a plain title becomes a title-contains CQL (0.61414ms)
+✔ a quote in the title is escaped for CQL, not dropped (0.14482ms)
+✔ a backslash is escaped before the quote it follows (3.375019ms)
+✔ the query parameters carry the CQL and the limit (0.1317ms)
+✔ the encoded query has no raw space, quote or backslash (0.15114ms)
+✔ the limit falls back to 10 for nonsense and carries a real number through (0.09007ms)
+✔ an empty query still produces a usable query string (0.07927ms)
+✔ first run shows the eight sample contracts with a spread of grades (3.40935ms)
+✔ two hand-checked contracts score exactly as worked out on paper (1.0747ms)
+✔ a contract with empty cells is flagged, not called safe (0.41399ms)
+✔ sync reads a register table, stores it and reports the unreadable row (1.45366ms)
+✔ sync without a register and without sample mode asks for one (0.36328ms)
+✔ an unreadable page becomes a readable error, not a stack trace (0.24364ms)
+✔ unknown contract id is reported (0.18037ms)
+✔ creating a review issue writes the numbers, the label and the due date (0.74834ms)
+✔ a second click returns the existing issue instead of a duplicate (0.22803ms)
+✔ creating without a project key stops before writing anything (0.19957ms)
+✔ the dashboard carries the ROI banner numbers (0.22831ms)
+✔ a Confluence 403 becomes a graceful fallback with guidance and Jira alternative evidence (10.248189ms)
+✔ a cached register is still served when a later sync is denied, with the fallback attached (0.71722ms)
+✔ dashboard renders the summary, every contract and the sample banner (33.457758ms)
+✔ clicking a row opens the detail with the rule cards and their evidence (44.878787ms)
+✔ the needs-checking banner appears for a contract with empty cells (24.375079ms)
+✔ creating a review issue shows the issue key, and a second click does not duplicate (38.593517ms)
+✔ first run without data opens the three step wizard, and sample data is one click (16.242199ms)
+✔ the wizard loads a real register page and lands on a dashboard of that register (38.718538ms)
+✔ a resolver failure is shown as a sentence, not a blank screen (9.309509ms)
+✔ the ROI banner tops the dashboard and its Escalate button opens the review issue in one click (24.280499ms)
+✔ the detail screen quotes the contract clause from the register (22.098509ms)
+✔ a Confluence 403 opens the permission fallback scene with guidance and alternative evidence (66.234446ms)
+✔ a cached register still renders with a permission banner instead of a blank screen (11.166919ms)
+ℹ tests 89
+ℹ pass 89
+ℹ fail 0
+ℹ duration_ms 1529.328539
+
+## 3. syntax check — node --check on every src/ui/scripts/tests/data file
+30 files checked, errors: 0
+
+## 4. build:ui
+
+built static/main.js (109.7 KB)
+
+## 5. demo (fixture date 2026-12-14)
+Renewal Desk — sample — as of 2026-12-14
+RENEWAL DESK ROI — at-risk ARR ₩34.6M across 2 warning contract(s) · watch ₩30.6M · next renewal D-22 2027-01-05 (CT-1004 SK Networks) · next notice D-5 2026-12-19 (CT-1001) · clause CT-1002: "Auto-renews for a further 24 months unless written notice is given 30 days before expiry. Early termination: 35% of the remaining contract …" · 1-click escalate: call create-review-issue with contractId CT-1002
+8 contracts | 2 warning | 3 watch | 3 safe | 1 needs checking | 5 notices inside 30 days
+
+ID	VENDOR	NOTICE	DAYS	SCORE	GRADE
+CT-1002	Daehan Logistics — Inland transport, Gyeonggi–	2027-01-04	21	71/100	WARNING
+CT-1004	SK Networks — Laptop and monitor leasing (120 	2026-12-20	6	68/100	WARNING
+CT-1001	Hanwha Office Solutions — Office printer renta	2026-12-19	5	52/100	WATCH
+CT-1008	Pacific Packaging — Corrugated cartons, monthl	2026-12-27	13	50/100	WATCH
+CT-1006	Cleanroom Services Ltd. — Cleanroom maintenanc	not recorded	?	38/100	WATCH*
+CT-1007	Lab Equipment Partners — Metrology calibration	2027-01-12	29	27/100	SAFE
+CT-1003	Precision Tools Co. — CNC spindle maintenance	2027-01-28	45	23/100	SAFE
+CT-1005	Kolon Plastics — Engineering resin supply	2027-03-10	86	0/100	SAFE
+
+* needs checking: a rule input is empty, so that rule was not scored.
+
+## 6. preview
+wrote static/preview.html — 8 contracts, detail for CT-1004, permission fallback, wizard step 1
+
+## 7. manifest schema validate (@forge/manifest 13.10.0) — local
+success: false errors: [{"message":"app should NOT have additional property 'rovo'","reference":"valid-document-required","level":"error","line":2,"column":73}]
+(only app.rovo is flagged by the published schema; the manifest reference documents it and CLI 16.1.0 accepts it; mandatory from 2027-01-05)
+
+## 8. scope / secret / PII scan
+manifest scopes: ['read:confluence-content.all', 'search:confluence', 'read:jira-work', 'write:jira-work', 'storage:app']
+search:confluence present: True
+admin/external scopes: False
+secret pattern hits: 0 {'cloud keys': 0, 'github tokens': 0, 'api keys': 0, 'private key': 0, 'jwt': 0, 'credential assignment': 0, 'bearer': 0}
+PII pattern hits: 0 {'email': 0, 'personal path': 0}
+process.env hits in shipped code: 0
+fetch( hits in adapter/ui/service/mcp: 0

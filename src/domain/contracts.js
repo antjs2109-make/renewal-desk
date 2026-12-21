@@ -21,7 +21,8 @@ export const FIELD_ALIASES = {
   autoRenew: ['auto renew', 'auto-renew', 'automatic renewal', '자동연장'],
   penaltyRate: ['penalty rate', 'termination penalty', '위약금률', '해지위약금'],
   soleSource: ['sole source', 'sole-source', '단일공급사', '독점'],
-  alternativeSuppliers: ['alternative suppliers', 'alternatives', '대체공급사']
+  alternativeSuppliers: ['alternative suppliers', 'alternatives', '대체공급사'],
+  clause: ['clause', 'contract clause', 'key clause', '계약조항', '주요조항', '특약']
 };
 
 /** Fields the seven rules need. A null here is reported, not defaulted. */
@@ -107,6 +108,7 @@ export function normalizeContract(raw, meta = {}) {
     penaltyRate: parseRate(raw.penaltyRate),
     soleSource: parseFlag(raw.soleSource),
     alternativeSuppliers: parseNumber(raw.alternativeSuppliers),
+    clause: raw.clause ? String(raw.clause).trim() : null,
     source: { kind: 'confluence', pageId, url: pageUrl },
     incidents: { count: 0, keys: [] }
   };

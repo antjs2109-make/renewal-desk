@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { getDashboard, getContract, sync, createReviewIssue, UserFacingError } from '../src/service.js';
+import { getDashboard, getContract, sync, createReviewIssue, requestAccess, UserFacingError } from '../src/service.js';
 import { createFakePorts, REGISTER_HTML } from './helpers/fakePorts.js';
 
 test('first run shows the eight sample contracts with a spread of grades', async () => {
@@ -116,4 +116,64 @@ test('a second click returns the existing issue instead of a duplicate', async (
 test('creating without a project key stops before writing anything', async () => {
   const ports = createFakePorts({ settings: { jiraProjectKey: null } });
   await assert.rejects(() => createReviewIssue(ports, { contractId: 'CT-1001' }), (err) => err.code === 'no-project');
+});
+
+test('the dashboard carries the ROI banner numbers', async () => {
+  const dash = await getDashboard(createFakePorts());
+  assert.equal(dash.roi.atRiskArr, 34600000);
+  assert.equal(dash.roi.atRiskArrText, '₩34.6M');
+  assert.equal(dash.roi.atRiskCount, 2);
+  assert.equal(dash.roi.nextRenewal.contractId, 'CT-1004');
+  assert.equal(dash.roi.nextRenewal.daysToRenewal, 22);
+  assert.equal(dash.roi.nextNotice.contractId, 'CT-1001');
+  assert.equal(dash.roi.topClause.contractId, 'CT-1002');
+  assert.equal(dash.roi.escalate.contractId, 'CT-1002');
+  assert.equal(dash.fallback, null);
+});
+
+test('a Confluence 403 becomes a graceful fallback with guidance and Jira alternative evidence', async () => {
+  const ports = createFakePorts({
+    settings: { sampleMode: false, lastSyncStatus: 'never' },
+    permissionDenied: true,
+    recentIncidents: [{ key: 'OPS-2311', summary: 'Inland transport delay' }]
+  });
+  const res = await sync(ports, { pageId: '123', title: 'Contract register 2027' });
+  assert.equal(res.ok, true);
+  assert.equal(res.status, 'permission-denied');
+  assert.equal(res.fallback.code, 'permission-denied');
+  assert.match(res.fallback.guidance.message, /could not read the register page/);
+  assert.match(res.fallback.guidance.message, /HTTP 403/);
+  assert.equal(res.fallback.guidance.requestUrl, 'https://example.atlassian.net/wiki/pages/123');
+  assert.match(res.fallback.guidance.requestMessage, /view access/);
+  assert.equal(res.fallback.alternative.cached, null);
+  assert.equal(res.fallback.alternative.recentIncidents[0].key, 'OPS-2311');
+  assert.equal((await ports.getSettings()).lastSyncStatus, 'permission-denied');
+
+  const dash = await getDashboard(ports);
+  assert.equal(dash.rows.length, 0);
+  assert.equal(dash.fallback.code, 'permission-denied');
+  const access = await requestAccess(ports);
+  assert.match(access.requestMessage, /wiki\/pages\/123/);
+  assert.equal(access.requestUrl, 'https://example.atlassian.net/wiki/pages/123');
+});
+
+test('a cached register is still served when a later sync is denied, with the fallback attached', async () => {
+  const ports = createFakePorts({
+    page: { body: REGISTER_HTML, title: 'Contract register 2027' },
+    settings: { sampleMode: false, lastSyncStatus: 'never' }
+  });
+  await sync(ports, { pageId: '123' });
+  ports.getPage = async () => {
+    const err = new Error('403 Forbidden');
+    err.status = 403;
+    throw err;
+  };
+  const res = await sync(ports, { pageId: '123' });
+  assert.equal(res.status, 'permission-denied');
+  assert.equal(res.fallback.alternative.cached.count, 2);
+  assert.match(res.fallback.alternative.cached.syncedAt, /^2026-12-14/);
+
+  const dash = await getDashboard(ports);
+  assert.equal(dash.rows.length, 2);
+  assert.equal(dash.fallback.cachedShown, true);
 });

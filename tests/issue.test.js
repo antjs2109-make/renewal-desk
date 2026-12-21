@@ -42,6 +42,14 @@ test('description carries the score, every hit with its formula and the checklis
   assert.match(text, /Contract register: https/);
 });
 
+test('description quotes the contract clause from the register when one is recorded', () => {
+  const a = assessment({ clause: 'Auto-renews for 24 months; early termination 35% of remaining value.' });
+  const text = buildDescription(a, { asOf });
+  assert.match(text, /Contract clause \(Confluence register\): "Auto-renews for 24 months; early termination 35% of remaining value\."/);
+  // A contract without a clause gets no empty line.
+  assert.doesNotMatch(buildDescription(assessment(), { asOf }), /Contract clause/);
+});
+
 test('an unevaluated rule is described as skipped, with the missing field named', () => {
   const a = assessment({ noticeDeadline: '' });
   const text = buildDescription(a, { asOf });
