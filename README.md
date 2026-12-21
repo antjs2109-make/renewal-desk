@@ -39,7 +39,7 @@ npm test         # 99 tests, 99 pass, 0 fail — node:test, offline
 npm run demo     # prints the ROI banner and the scored sample register (8 scored contracts + 1 superseded row)
 ```
 
-Optional: `npm run build:ui` rebuilds the Custom UI bundle `static/main.js` (esbuild, 112.3 KB); `node scripts/preview.mjs` regenerates the static design preview `static/preview.html` (dashboard with ROI banner + superseded section, detail with clause, superseded old-contract detail CT-1005, amendment detail CT-1005-A1, permission fallback scene, wizard); `node scripts/demo.mjs CT-1004` prints one contract rule by rule. `node --test` needs Node 22+ (the Forge runtime is `nodejs24.x`).
+Optional: `npm run build` (alias `npm run build:ui`) rebuilds the Custom UI bundle `static/main.js` (esbuild, 112.3 KB); `node scripts/preview.mjs` regenerates the static design preview `static/preview.html` (dashboard with ROI banner + superseded section, detail with clause, superseded old-contract detail CT-1005, amendment detail CT-1005-A1, permission fallback scene, wizard); `node scripts/demo.mjs CT-1004` prints one contract rule by rule. `node --test` needs Node 22+ (the Forge runtime is `nodejs24.x`).
 
 ### Install and test guide (follows the three flows)
 
@@ -122,7 +122,7 @@ Renewal Desk is built to meet Atlassian's **Runs on Atlassian** bar:
 ```bash
 npm install
 npm test          # 99 tests, no network, no site
-npm run build:ui  # bundles ui/main.js -> static/main.js
+npm run build   # bundles ui/main.js -> static/main.js (alias: build:ui)
 npm run demo      # prints the ROI banner and the scored sample register
 node scripts/preview.mjs  # writes static/preview.html (dashboard, detail, superseded/amendment, permission fallback, wizard)
 ```

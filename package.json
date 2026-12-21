@@ -6,6 +6,7 @@
   "description": "Renewal Desk for Manufacturing \u2014 Forge app (Codegeist 2026)",
   "scripts": {
     "test": "node --test tests/*.test.js",
+    "build": "node scripts/build-ui.mjs",
     "build:ui": "node scripts/build-ui.mjs",
     "demo": "node scripts/demo.mjs"
   },
