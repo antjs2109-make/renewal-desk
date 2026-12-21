@@ -48,14 +48,17 @@ one-line ROI banner.
 - `At-risk ARR ₩34.6M` — 2 warning contracts; `watch ₩30.6M`.
 - `Next renewal D-22 · 2027-01-05 · CT-1004 SK Networks`.
 - `Next notice deadline D-5 · 2026-12-19 · CT-1001 Hanwha Office Solutions`.
-- 8 rows, worst first: CT-1002 71 warning, CT-1004 68 warning, CT-1001 52
+- 8 scored rows, worst first: CT-1002 71 warning, CT-1004 68 warning, CT-1001 52
   watch, CT-1008 50 watch, CT-1006 38 watch (needs checking), CT-1007 27 safe,
-  CT-1003 23 safe, CT-1005 0 safe.
+  CT-1003 23 safe, CT-1005-A1 5 safe.
+- Separate **Superseded** section (excluded from the score and ROI): `CT-1005` →
+  superseded by `CT-1005-A1` (effective 2026-11-15), badge `Superseded`.
 - Rovo: the first line of `list-upcoming-renewals` is
-  `RENEWAL DESK ROI — at-risk ARR ₩34.6M across 2 warning contract(s) · watch ₩30.6M · next renewal D-22 2027-01-05 (CT-1004 SK Networks) · next notice D-5 2026-12-19 (CT-1001) · clause CT-1002: "Auto-renews for a further 24 months…" · 1-click escalate: call create-review-issue with contractId CT-1002`.
+  `RENEWAL DESK ROI — at-risk ARR ₩34.6M across 2 warning contract(s) · watch ₩30.6M · next renewal D-22 2027-01-05 (CT-1004 SK Networks) · next notice D-5 2026-12-19 (CT-1001) · clause CT-1002: "Auto-renews for a further 24 months…" · 1-click escalate: call create-review-issue with contractId CT-1002`
+  followed, after the rows, by a note that 1 superseded register row is excluded.
 
 **Demo beat (≈60 s).** Open the app on sample data, point at the three banner
-numbers and the clause quote, then scroll the eight rows.
+numbers and the clause quote, then scroll the eight scored rows and the separate Superseded section.
 
 **Tests.** `tests/rules.test.js`, `tests/risk` coverage in
 `tests/service.test.js`, `tests/roi.test.js`, `tests/mcp.test.js` (`list
@@ -75,6 +78,12 @@ that binds it, and stay useful when Confluence says no.
    formula, source link (Confluence register URL or Jira incident keys).
 2. Clause quote: the `Clause` column of the register is parsed into
    `contract.clause` and shown on the detail screen and in the Rovo answer.
+2b. **Old contract vs amendment (Superseded):** the parser also reads optional
+   `Effective Date` and `Supersedes` columns; `applySupersession()` picks the
+   document with the latest effectiveDate in each family and marks the others
+   `superseded`. The ROI banner, MCP answers, score and issue creation all use
+   the latest effective document only; the old row shows a `Superseded` badge
+   in a separate section and its detail disables *Create review issue*.
 3. **Permission fallback** (new): when `sync` gets 401/403 from Confluence,
    `src/domain/permission.js` classifies it, `service.js` builds the fallback
    (guidance + cached register + recent Jira incident issues), the resolver
@@ -95,6 +104,12 @@ that binds it, and stay useful when Confluence says no.
   penalty: 8% of remaining contract value…"*.
 - `CT-1006`: needs checking — `noticeDeadline`, `newUnitPrice` skipped, score
   38, not called safe.
+- `CT-1005-A1`: Kolon Plastics, 5/100 Safe — **Amendment** banner, effective
+  2026-11-15, supersedes `CT-1005`; clause *"Amendment No. 1 (effective
+  2026-11-15): the annual price review … replaced by a fixed 12-month price
+  with a 3% cap …"*. `CT-1005` itself: **Superseded** banner pointing at
+  `CT-1005-A1`, original clause marked *Original clause — superseded*,
+  *Create review issue* disabled (the resolver refuses with code `superseded`).
 - Permission fallback: title `Confluence didn't share the contract register
   with you`, the page link, three steps, a *Get request message* button, the
   cached register line and the recent Jira incident list, plus *Sync again*,
@@ -106,10 +121,13 @@ the permission fallback scene for 8 seconds: "if the page isn't shared, the
 app asks for access and shows cached data and Jira incidents instead."
 
 **Tests.** `tests/roi.test.js` (`isPermissionError`, `accessGuidance`),
+`tests/supersession.test.js` (engine, latest effectiveDate citation, double-count
+guard, service refusal, MCP text, register parse + sync),
 `tests/service.test.js` (403 fallback with and without cache, `requestAccess`),
 `tests/mcp.test.js` (risk tool clause + ROI line, fallback text),
 `tests/ui.test.js` (detail clause, permission fallback scene, cached-register
-banner), `tests/register.test.js` (clause column), `tests/contracts.test.js`.
+banner, superseded/amendment detail), `tests/register.test.js` (clause column,
+Effective Date/Supersedes), `tests/contracts.test.js`.
 
 ---
 
@@ -160,12 +178,15 @@ create issue, duplicate).
    Desk → **Start with sample data** → Save → dashboard.
 2. **①** Confirm the banner shows `₩34.6M`, `D-22`, `D-5` (values shift with
    today's date for the D-days; the ARR total does not) and the CT-1002
-   clause. Confirm 8 rows, worst first.
+   clause. Confirm 8 scored rows, worst first, and the Superseded section
+   (CT-1005 → CT-1005-A1).
 3. **②** Open CT-1004 → 7 rule cards, formulas, source links, clause quote.
-   Open CT-1006 → needs-checking banner. In Setup, point at a Confluence page
-   you cannot view → the permission fallback scene appears with guidance, the
-   cached register line and recent Jira incidents; press *Get request message*;
-   press *Use sample data* to return.
+   Open CT-1005-A1 → Amendment banner (effective 2026-11-15, supersedes
+   CT-1005) and its clause; open CT-1005 → Superseded banner and disabled
+   create button. Open CT-1006 → needs-checking banner. In Setup, point at a
+   Confluence page you cannot view → the permission fallback scene appears with
+   guidance, the cached register line and recent Jira incidents; press *Get
+   request message*; press *Use sample data* to return.
 4. **③** On the dashboard press *Escalate to Jira — 1 click* → the Jira issue
    opens with the clause, formulas, checklist and due date; press again → same
    issue. Open the issue → Renewal risk panel shows the same score.
@@ -174,11 +195,15 @@ create issue, duplicate).
    (clause in the answer), `create-review-issue CT-1002` (returns the existing
    issue after step 4).
 
-## Video chapter map (see `SUBMISSION_COPY.md` §9)
+## Video chapter map (see `SUBMISSION_COPY.md` §9 and `docs/DEMO_VIDEO_GUIDE.md`)
+
+Locked cut rules (Re: Q-1221-03): **first frame = the ROI numbers** (`₩34.6M`,
+`D-22`, `D-5`, CT-1002 clause); **live execution inside the first 15 s**; **zoom
+the clause line only**; **freeze 2–3 s on the 1-click moment**; **real Jira ·
+Confluence Cloud UI + one real Rovo MCP call each** in the recorded cut.
 
 | Chapter | Flow | Suggested time |
 | --- | --- | --- |
-| 1. At-risk ARR in one line | ① Detect risk | 0:00–1:15 |
-| 2. Every point has a source — and a clause | ② Extract the contract evidence | 1:15–2:35 |
-| 3. One click to the Jira review issue | ③ Draft the renewal action | 2:35–3:55 |
-| Close: deterministic, sourced, Runs on Atlassian | — | 3:55–4:30 |
+| 1. At-risk ARR in one line (hook: ROI frame → live rows → Superseded section) | ① Detect risk | 0:00–1:15 |
+| 2. Every point has a source — and a clause (CT-1004 rules → clause-line zoom → CT-1005-A1 vs CT-1005 → CT-1006 → fallback) | ② Extract the contract evidence | 1:15–2:35 |
+| 3. One click to the Jira review issue (freeze on the press → issue → dedupe → Rovo MCP ×3) | ③ Draft the renewal action | 2:35–4:30 |

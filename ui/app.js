@@ -32,6 +32,27 @@ function ddayText(days) {
   return days >= 0 ? `D-${days}` : `D+${Math.abs(days)}`;
 }
 
+/** Separate section under the scored table: old contracts replaced by a later effective-date amendment. */
+function supersededSection(superseded) {
+  if (!superseded || !superseded.count) return '';
+  const items = superseded.rows
+    .map(
+      (r) => `<li class="superseded__row" data-testid="superseded-row" data-id="${escapeHtml(r.contractId)}">
+        <span class="pill pill--superseded" data-testid="superseded-badge">Superseded</span>
+        <strong>${escapeHtml(r.vendor)}</strong> <span class="muted">${escapeHtml(r.item)}</span>
+        <span class="muted small">${escapeHtml(r.contractId)} → superseded by ${escapeHtml(r.supersededBy)} (effective ${escapeHtml(r.supersededByEffectiveDate)})</span>
+        <button class="btn btn--subtle" data-action="open" data-id="${escapeHtml(r.supersededBy)}">Open ${escapeHtml(r.supersededBy)}</button>
+        <button class="btn btn--subtle" data-action="open" data-id="${escapeHtml(r.contractId)}">View old row</button>
+      </li>`
+    )
+    .join('');
+  return `<section class="superseded" data-testid="superseded-section">
+    <h2>Superseded by a later amendment — ${superseded.count}</h2>
+    <p class="muted small">Excluded from the scores and ROI totals. Where an old contract and its amendment conflict, the document with the latest effective date is the one cited.</p>
+    <ul class="superseded__list">${items}</ul>
+  </section>`;
+}
+
 /** Top-of-page ROI banner: at-risk ARR, renewal D-day, clause quote, 1-click escalation. */
 function roiBanner(roi, state) {
   if (!roi) return '';
@@ -153,6 +174,7 @@ export function renderDashboard(state) {
           <p class="muted small">${escapeHtml(dash.sync.message || '')}</p>`
         : `<div class="empty"><h2>No contracts yet</h2><p>Point the app at your contract register in Confluence, or start with the sample data.</p><button class="btn btn--primary" data-action="wizard">Set up</button></div>`
     }
+    ${supersededSection(dash.superseded)}
   </div>`;
 }
 
@@ -164,6 +186,9 @@ function facts(contract) {
     ['New unit price', contract.newUnitPrice !== null ? contract.newUnitPrice.toLocaleString('en-US') : 'not recorded'],
     ['Renewal date', contract.renewalDate || 'not recorded'],
     ['Notice deadline', contract.noticeDeadline || 'not recorded'],
+    ['Effective date', contract.effectiveDate || 'not recorded'],
+    ['Supersedes', contract.supersedes || '—'],
+    ...(contract.superseded ? [['Superseded by', `${contract.supersededBy} (effective ${contract.supersededByEffectiveDate})`]] : []),
     ['Auto renewal', contract.autoRenew === null ? 'not recorded' : contract.autoRenew ? 'yes' : 'no'],
     ['Penalty rate', contract.penaltyRate === null ? 'not recorded' : `${Math.round(contract.penaltyRate * 1000) / 10}%`],
     ['Sole source', contract.soleSource === null ? 'not recorded' : contract.soleSource ? 'yes' : 'no'],
@@ -198,6 +223,19 @@ export function renderDetail(state) {
   const resultBox = existing
     ? `<div class="banner banner--ok">${state.issue?.created === false || detail.existingIssue ? 'Review issue already exists' : 'Review issue created'}: <a href="${escapeHtml(existing.url)}" target="_blank" rel="noreferrer">${escapeHtml(existing.key)}</a></div>`
     : '';
+  const supersededBanner = a.superseded
+    ? `<div class="banner banner--warn" data-testid="superseded-banner"><span class="pill pill--superseded" data-testid="superseded-badge">Superseded</span>This row is superseded by <strong>${escapeHtml(
+        a.supersededBy
+      )}</strong> (effective ${escapeHtml(a.supersededByEffectiveDate)}). The latest effective document is the one cited. <button class="btn btn--subtle" data-action="open" data-id="${escapeHtml(
+        a.supersededBy
+      )}">Open ${escapeHtml(a.supersededBy)}</button></div>`
+    : '';
+  const amendmentBanner =
+    !a.superseded && a.supersedes
+      ? `<div class="banner banner--ok" data-testid="amendment-banner"><span class="pill pill--amendment" data-testid="amendment-badge">Amendment</span>Latest effective document — effective ${escapeHtml(
+          a.effectiveDate || 'not recorded'
+        )}, supersedes <strong>${escapeHtml(a.supersedes)}</strong>. Where the two conflict, this clause is the one cited.</div>`
+      : '';
   return `<div class="app" data-testid="detail">
     <header class="topbar">
       <div>
@@ -205,9 +243,13 @@ export function renderDetail(state) {
         <h1>${escapeHtml(c.vendor || 'Unknown vendor')}</h1>
         <p class="sub">${escapeHtml(c.item || '')} · as of ${escapeHtml(detail.asOf)}</p>
       </div>
-      <div class="topbar__actions">${scorePill(a.score, a.grade, a.needsChecking)}</div>
+      <div class="topbar__actions">${
+        a.superseded ? '<span class="pill pill--superseded">Superseded</span>' : a.isAmendment ? '<span class="pill pill--amendment">Amendment</span>' : ''
+      }${scorePill(a.score, a.grade, a.needsChecking)}</div>
     </header>
     ${resultBox}
+    ${supersededBanner}
+    ${amendmentBanner}
     ${
       a.needsChecking
         ? `<div class="banner banner--warn" data-testid="needs-checking">Missing input: ${escapeHtml(a.missingInputs.join(', '))}. Those rules were skipped — the score is not a clean bill of health.</div>`
@@ -223,15 +265,24 @@ export function renderDetail(state) {
           a.clause
             ? `<div class="clause" data-testid="contract-clause"><h2>Contract clause</h2><blockquote>“${escapeHtml(
                 a.clause
-              )}”</blockquote><p class="muted small">${escapeHtml(
-                a.source?.kind === 'confluence' ? 'Quoted from the Confluence contract register' : 'Quoted from the sample register'
+              )}”</blockquote><p class="muted small">${a.effectiveDate ? `Effective ${escapeHtml(a.effectiveDate)} · ` : ''}${escapeHtml(
+                a.superseded
+                  ? 'Original clause — superseded'
+                  : a.source?.kind === 'confluence'
+                    ? 'Quoted from the Confluence contract register'
+                    : 'Quoted from the sample register'
               )}</p></div>`
             : ''
         }
         <h2>Contract facts</h2>
         <dl class="facts">${facts(c)}</dl>
-        <button class="btn btn--primary" data-action="create" ${state.busy ? 'disabled' : ''}>Create review issue</button>
-        <p class="muted small">The issue carries the numbers, the formulas and the checklist. A second click opens the existing issue instead of creating a duplicate.</p>
+        ${
+          a.superseded
+            ? `<button class="btn" disabled data-testid="create-disabled">Create review issue</button>
+        <p class="muted small">Superseded row — open ${escapeHtml(a.supersededBy)} and create the review issue from the latest effective document.</p>`
+            : `<button class="btn btn--primary" data-action="create" ${state.busy ? 'disabled' : ''}>Create review issue</button>
+        <p class="muted small">The issue carries the numbers, the formulas and the checklist. A second click opens the existing issue instead of creating a duplicate.</p>`
+        }
         ${state.error ? `<div class="banner banner--err">${escapeHtml(state.error)}</div>` : ''}
       </aside>
     </section>

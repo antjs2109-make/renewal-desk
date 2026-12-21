@@ -72,6 +72,15 @@ body {
 .pill--watch { background: var(--amber-soft); color: var(--amber); }
 .pill--safe { background: var(--green-soft); color: var(--green); }
 .pill--unknown { background: #ebecf0; color: var(--muted); }
+.pill--superseded { background: #dfe1e6; color: #42526e; }
+.pill--amendment { background: var(--blue-soft); color: var(--blue); }
+
+/* Old contract vs amendment: the superseded row sits apart from the scored table */
+.superseded { margin: 18px 0 0; background: var(--bg); border: 1px dashed var(--line); border-radius: 6px; padding: 14px 16px; }
+.superseded h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 0 0 4px; }
+.superseded__list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.superseded__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.superseded__row:first-child { border-top: none; padding-top: 0; }
 
 .muted { color: var(--muted); }
 .small { font-size: 12px; }
@@ -250,14 +259,25 @@ body {
         <td>45d left <span class="muted">(2027-01-28)</span></td>
         <td><span class="pill pill--safe" data-testid="score-safe">23/100 Safe</span></td>
         <td class="right"><button class="btn btn--subtle" data-action="open" data-id="CT-1003">Open</button></td>
-      </tr><tr data-action="open" data-id="CT-1005" tabindex="0" class="row row--safe">
-        <td><strong>Kolon Plastics</strong><br><span class="muted">Engineering resin supply</span></td>
+      </tr><tr data-action="open" data-id="CT-1005-A1" tabindex="0" class="row row--safe">
+        <td><strong>Kolon Plastics</strong><br><span class="muted">Engineering resin supply — Amendment No. 1</span></td>
         <td>86d left <span class="muted">(2027-03-10)</span></td>
-        <td><span class="pill pill--safe" data-testid="score-safe">0/100 Safe</span></td>
-        <td class="right"><button class="btn btn--subtle" data-action="open" data-id="CT-1005">Open</button></td>
+        <td><span class="pill pill--safe" data-testid="score-safe">5/100 Safe</span></td>
+        <td class="right"><button class="btn btn--subtle" data-action="open" data-id="CT-1005-A1">Open</button></td>
       </tr></tbody>
           </table>
-          <p class="muted small">Sample data: 8 contracts.</p>
+          <p class="muted small">Sample data: 9 register rows (1 superseded).</p>
+    <section class="superseded" data-testid="superseded-section">
+    <h2>Superseded by a later amendment — 1</h2>
+    <p class="muted small">Excluded from the scores and ROI totals. Where an old contract and its amendment conflict, the document with the latest effective date is the one cited.</p>
+    <ul class="superseded__list"><li class="superseded__row" data-testid="superseded-row" data-id="CT-1005">
+        <span class="pill pill--superseded" data-testid="superseded-badge">Superseded</span>
+        <strong>Kolon Plastics</strong> <span class="muted">Engineering resin supply</span>
+        <span class="muted small">CT-1005 → superseded by CT-1005-A1 (effective 2026-11-15)</span>
+        <button class="btn btn--subtle" data-action="open" data-id="CT-1005-A1">Open CT-1005-A1</button>
+        <button class="btn btn--subtle" data-action="open" data-id="CT-1005">View old row</button>
+      </li></ul>
+  </section>
   </div>
 <div class="preview-sep"></div>
 <div class="app" data-testid="detail">
@@ -269,6 +289,8 @@ body {
       </div>
       <div class="topbar__actions"><span class="pill pill--warning" data-testid="score-warning">68/100 Warning</span></div>
     </header>
+    
+    
     
     
     <section class="detail">
@@ -342,7 +364,191 @@ body {
       <aside class="detail__side">
         <div class="clause" data-testid="contract-clause"><h2>Contract clause</h2><blockquote>“Auto-renews for 36 months unless written notice is given 15 days before expiry. Early termination penalty: 8% of remaining contract value. Device refresh schedule attached as Annex B.”</blockquote><p class="muted small">Quoted from the sample register</p></div>
         <h2>Contract facts</h2>
-        <dl class="facts"><div class="fact"><dt>Current term</dt><dd>12 months</dd></div><div class="fact"><dt>New term</dt><dd>36 months</dd></div><div class="fact"><dt>Current unit price</dt><dd>24,600,000</dd></div><div class="fact"><dt>New unit price</dt><dd>27,000,000</dd></div><div class="fact"><dt>Renewal date</dt><dd>2027-01-05</dd></div><div class="fact"><dt>Notice deadline</dt><dd>2026-12-20</dd></div><div class="fact"><dt>Auto renewal</dt><dd>yes</dd></div><div class="fact"><dt>Penalty rate</dt><dd>8%</dd></div><div class="fact"><dt>Sole source</dt><dd>no</dd></div><div class="fact"><dt>Alternative suppliers</dt><dd>4</dd></div></dl>
+        <dl class="facts"><div class="fact"><dt>Current term</dt><dd>12 months</dd></div><div class="fact"><dt>New term</dt><dd>36 months</dd></div><div class="fact"><dt>Current unit price</dt><dd>24,600,000</dd></div><div class="fact"><dt>New unit price</dt><dd>27,000,000</dd></div><div class="fact"><dt>Renewal date</dt><dd>2027-01-05</dd></div><div class="fact"><dt>Notice deadline</dt><dd>2026-12-20</dd></div><div class="fact"><dt>Effective date</dt><dd>not recorded</dd></div><div class="fact"><dt>Supersedes</dt><dd>—</dd></div><div class="fact"><dt>Auto renewal</dt><dd>yes</dd></div><div class="fact"><dt>Penalty rate</dt><dd>8%</dd></div><div class="fact"><dt>Sole source</dt><dd>no</dd></div><div class="fact"><dt>Alternative suppliers</dt><dd>4</dd></div></dl>
+        <button class="btn btn--primary" data-action="create" >Create review issue</button>
+        <p class="muted small">The issue carries the numbers, the formulas and the checklist. A second click opens the existing issue instead of creating a duplicate.</p>
+        
+      </aside>
+    </section>
+  </div>
+<div class="preview-sep"></div>
+<div class="app" data-testid="detail">
+    <header class="topbar">
+      <div>
+        <button class="btn btn--subtle" data-action="back">← Back</button>
+        <h1>Kolon Plastics</h1>
+        <p class="sub">Engineering resin supply · as of 2026-12-14</p>
+      </div>
+      <div class="topbar__actions"><span class="pill pill--superseded">Superseded</span><span class="pill pill--safe" data-testid="score-safe">0/100 Safe</span></div>
+    </header>
+    
+    <div class="banner banner--warn" data-testid="superseded-banner"><span class="pill pill--superseded" data-testid="superseded-badge">Superseded</span>This row is superseded by <strong>CT-1005-A1</strong> (effective 2026-11-15). The latest effective document is the one cited. <button class="btn btn--subtle" data-action="open" data-id="CT-1005-A1">Open CT-1005-A1</button></div>
+    
+    
+    <section class="detail">
+      <div class="detail__main">
+        <h2>Why this score</h2>
+        <ul class="findings"><li class="finding finding--clear" data-rule="R1">
+    <div class="finding__head">
+      <span class="rule">R1</span>
+      <strong>Notice deadline is close</strong>
+      <span class="points">0</span>
+    </div>
+    <p>86 day(s) left to give notice.</p>
+    <p class="formula">days_to_notice = notice_deadline - today; &lt;=7d +25, &lt;=30d +15, &lt;=60d +8</p>
+    
+  </li><li class="finding finding--clear" data-rule="R2">
+    <div class="finding__head">
+      <span class="rule">R2</span>
+      <strong>Unit price increase</strong>
+      <span class="points">0</span>
+    </div>
+    <p>-2.0% against the current price.</p>
+    <p class="formula">increase = (new - current) / current; &gt;=20% +20, &gt;=10% +12, &gt;0 +5</p>
+    
+  </li><li class="finding finding--clear" data-rule="R3">
+    <div class="finding__head">
+      <span class="rule">R3</span>
+      <strong>Term extension</strong>
+      <span class="points">0</span>
+    </div>
+    <p>The new term is 1.00x the current one.</p>
+    <p class="formula">ratio = new_term / current_term; &gt;=3x +15, &gt;=2x +8</p>
+    
+  </li><li class="finding finding--clear" data-rule="R4">
+    <div class="finding__head">
+      <span class="rule">R4</span>
+      <strong>Automatic renewal clause</strong>
+      <span class="points">0</span>
+    </div>
+    <p>No automatic renewal clause.</p>
+    <p class="formula">auto_renew = Y -&gt; +10</p>
+    
+  </li><li class="finding finding--clear" data-rule="R5">
+    <div class="finding__head">
+      <span class="rule">R5</span>
+      <strong>Termination penalty ceiling</strong>
+      <span class="points">0</span>
+    </div>
+    <p>No termination penalty recorded.</p>
+    <p class="formula">penalty_months = rate x remaining_months; &gt;=3 months +10, &gt;0 +5</p>
+    
+  </li><li class="finding finding--clear" data-rule="R6">
+    <div class="finding__head">
+      <span class="rule">R6</span>
+      <strong>Sole source without an alternative</strong>
+      <span class="points">0</span>
+    </div>
+    <p>There is at least one alternative, or the item is not sole-source.</p>
+    <p class="formula">sole_source = Y and alternatives = 0 -&gt; +10</p>
+    
+  </li><li class="finding finding--clear" data-rule="R7">
+    <div class="finding__head">
+      <span class="rule">R7</span>
+      <strong>Incidents in the last 12 months</strong>
+      <span class="points">0</span>
+    </div>
+    <p>No incident issue in the last 12 months.</p>
+    <p class="formula">incident issues (last 12 months) &gt;= 2 -&gt; +8</p>
+    
+  </li></ul>
+      </div>
+      <aside class="detail__side">
+        <div class="clause" data-testid="contract-clause"><h2>Contract clause</h2><blockquote>“12-month supply at a fixed volume; price renegotiated every 12 months; no auto-renewal.”</blockquote><p class="muted small">Effective 2025-12-01 · Original clause — superseded</p></div>
+        <h2>Contract facts</h2>
+        <dl class="facts"><div class="fact"><dt>Current term</dt><dd>12 months</dd></div><div class="fact"><dt>New term</dt><dd>12 months</dd></div><div class="fact"><dt>Current unit price</dt><dd>74,000,000</dd></div><div class="fact"><dt>New unit price</dt><dd>72,520,000</dd></div><div class="fact"><dt>Renewal date</dt><dd>2027-04-01</dd></div><div class="fact"><dt>Notice deadline</dt><dd>2027-03-10</dd></div><div class="fact"><dt>Effective date</dt><dd>2025-12-01</dd></div><div class="fact"><dt>Supersedes</dt><dd>—</dd></div><div class="fact"><dt>Superseded by</dt><dd>CT-1005-A1 (effective 2026-11-15)</dd></div><div class="fact"><dt>Auto renewal</dt><dd>no</dd></div><div class="fact"><dt>Penalty rate</dt><dd>0%</dd></div><div class="fact"><dt>Sole source</dt><dd>yes</dd></div><div class="fact"><dt>Alternative suppliers</dt><dd>1</dd></div></dl>
+        <button class="btn" disabled data-testid="create-disabled">Create review issue</button>
+        <p class="muted small">Superseded row — open CT-1005-A1 and create the review issue from the latest effective document.</p>
+        
+      </aside>
+    </section>
+  </div>
+<div class="preview-sep"></div>
+<div class="app" data-testid="detail">
+    <header class="topbar">
+      <div>
+        <button class="btn btn--subtle" data-action="back">← Back</button>
+        <h1>Kolon Plastics</h1>
+        <p class="sub">Engineering resin supply — Amendment No. 1 · as of 2026-12-14</p>
+      </div>
+      <div class="topbar__actions"><span class="pill pill--amendment">Amendment</span><span class="pill pill--safe" data-testid="score-safe">5/100 Safe</span></div>
+    </header>
+    
+    
+    <div class="banner banner--ok" data-testid="amendment-banner"><span class="pill pill--amendment" data-testid="amendment-badge">Amendment</span>Latest effective document — effective 2026-11-15, supersedes <strong>CT-1005</strong>. Where the two conflict, this clause is the one cited.</div>
+    
+    <section class="detail">
+      <div class="detail__main">
+        <h2>Why this score</h2>
+        <ul class="findings"><li class="finding finding--clear" data-rule="R1">
+    <div class="finding__head">
+      <span class="rule">R1</span>
+      <strong>Notice deadline is close</strong>
+      <span class="points">0</span>
+    </div>
+    <p>86 day(s) left to give notice.</p>
+    <p class="formula">days_to_notice = notice_deadline - today; &lt;=7d +25, &lt;=30d +15, &lt;=60d +8</p>
+    
+  </li><li class="finding finding--clear" data-rule="R2">
+    <div class="finding__head">
+      <span class="rule">R2</span>
+      <strong>Unit price increase</strong>
+      <span class="points">0</span>
+    </div>
+    <p>-2.0% against the current price.</p>
+    <p class="formula">increase = (new - current) / current; &gt;=20% +20, &gt;=10% +12, &gt;0 +5</p>
+    
+  </li><li class="finding finding--clear" data-rule="R3">
+    <div class="finding__head">
+      <span class="rule">R3</span>
+      <strong>Term extension</strong>
+      <span class="points">0</span>
+    </div>
+    <p>The new term is 1.00x the current one.</p>
+    <p class="formula">ratio = new_term / current_term; &gt;=3x +15, &gt;=2x +8</p>
+    
+  </li><li class="finding finding--clear" data-rule="R4">
+    <div class="finding__head">
+      <span class="rule">R4</span>
+      <strong>Automatic renewal clause</strong>
+      <span class="points">0</span>
+    </div>
+    <p>No automatic renewal clause.</p>
+    <p class="formula">auto_renew = Y -&gt; +10</p>
+    
+  </li><li class="finding finding--hit" data-rule="R5">
+    <div class="finding__head">
+      <span class="rule">R5</span>
+      <strong>Termination penalty ceiling</strong>
+      <span class="points">+5</span>
+    </div>
+    <p>Walking away costs up to 0.4 month(s) of the current price.</p>
+    <p class="formula">penalty_months = rate x remaining_months; &gt;=3 months +10, &gt;0 +5</p>
+    
+  </li><li class="finding finding--clear" data-rule="R6">
+    <div class="finding__head">
+      <span class="rule">R6</span>
+      <strong>Sole source without an alternative</strong>
+      <span class="points">0</span>
+    </div>
+    <p>There is at least one alternative, or the item is not sole-source.</p>
+    <p class="formula">sole_source = Y and alternatives = 0 -&gt; +10</p>
+    
+  </li><li class="finding finding--clear" data-rule="R7">
+    <div class="finding__head">
+      <span class="rule">R7</span>
+      <strong>Incidents in the last 12 months</strong>
+      <span class="points">0</span>
+    </div>
+    <p>No incident issue in the last 12 months.</p>
+    <p class="formula">incident issues (last 12 months) &gt;= 2 -&gt; +8</p>
+    
+  </li></ul>
+      </div>
+      <aside class="detail__side">
+        <div class="clause" data-testid="contract-clause"><h2>Contract clause</h2><blockquote>“Amendment No. 1 (effective 2026-11-15): the annual price review in the original agreement is replaced by a fixed 12-month price with a 3% cap, and the notice period is 30 days from expiry. This addendum supersedes the corresponding clause of the original supply agreement; all other terms stay in force.”</blockquote><p class="muted small">Effective 2026-11-15 · Quoted from the sample register</p></div>
+        <h2>Contract facts</h2>
+        <dl class="facts"><div class="fact"><dt>Current term</dt><dd>12 months</dd></div><div class="fact"><dt>New term</dt><dd>12 months</dd></div><div class="fact"><dt>Current unit price</dt><dd>74,000,000</dd></div><div class="fact"><dt>New unit price</dt><dd>72,520,000</dd></div><div class="fact"><dt>Renewal date</dt><dd>2027-04-01</dd></div><div class="fact"><dt>Notice deadline</dt><dd>2027-03-10</dd></div><div class="fact"><dt>Effective date</dt><dd>2026-11-15</dd></div><div class="fact"><dt>Supersedes</dt><dd>CT-1005</dd></div><div class="fact"><dt>Auto renewal</dt><dd>no</dd></div><div class="fact"><dt>Penalty rate</dt><dd>3%</dd></div><div class="fact"><dt>Sole source</dt><dd>yes</dd></div><div class="fact"><dt>Alternative suppliers</dt><dd>1</dd></div></dl>
         <button class="btn btn--primary" data-action="create" >Create review issue</button>
         <p class="muted small">The issue carries the numbers, the formulas and the checklist. A second click opens the existing issue instead of creating a duplicate.</p>
         

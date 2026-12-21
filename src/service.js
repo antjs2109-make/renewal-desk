@@ -4,7 +4,7 @@
  * the flows below run in tests against fakes without a site.
  */
 
-import { withIncidents, dedupeContracts, normalizeContract } from './domain/contracts.js';
+import { withIncidents, dedupeContracts, normalizeContract, applySupersession } from './domain/contracts.js';
 import { assessContract, sortAssessments, summarize, roiSummary, toRow } from './domain/risk.js';
 import { normalizeSettings, thresholdsOf, DEFAULT_SETTINGS } from './domain/settings.js';
 import { parseRegisterTable } from './domain/register.js';
@@ -64,18 +64,20 @@ async function buildPermissionFallback(ports, { pageId, pageTitle } = {}) {
   };
 }
 
-/** Sample mode: the eight contracts shipped with the app. */
+/** Sample mode: the sample contracts shipped with the app, including one superseded row. */
 async function sampleContracts(ports) {
   const raw = ports.sample.contracts();
   const incidents = ports.sample.incidents();
-  const contracts = raw.map((row, i) => {
-    const normalised = normalizeContract(row, { index: i });
-    return withIncidents(
-      { ...normalised, source: { kind: 'sample', pageId: null, url: null, label: 'Sample data' } },
-      incidents
-    );
-  });
-  return { contracts, unreadable: [], message: `Sample data: ${contracts.length} contracts.`, status: 'ok', source: 'sample' };
+  const contracts = applySupersession(
+    raw.map((row, i) => {
+      const normalised = normalizeContract(row, { index: i });
+      return withIncidents(
+        { ...normalised, source: { kind: 'sample', pageId: null, url: null, label: 'Sample data' } },
+        incidents
+      );
+    })
+  );
+  return { contracts, unreadable: [], message: `Sample data: ${contracts.length} register rows (${contracts.filter((c) => c.superseded).length} superseded).`, status: 'ok', source: 'sample' };
 }
 
 /**
@@ -139,7 +141,7 @@ export async function sync(ports, { pageId, pageUrl, title } = {}) {
     incidents = {}; // history is an enhancement; the register still counts
   }
 
-  const contracts = dedupeContracts(parsed.contracts.map((c) => withIncidents(c, incidents)));
+  const contracts = applySupersession(dedupeContracts(parsed.contracts.map((c) => withIncidents(c, incidents))));
   const result = {
     contracts,
     unreadable: parsed.unreadable,
@@ -163,7 +165,7 @@ export async function sync(ports, { pageId, pageUrl, title } = {}) {
 
 async function currentDataset(ports) {
   const cached = await readCache(ports);
-  if (cached && cached.contracts) return cached;
+  if (cached && cached.contracts) return { ...cached, contracts: applySupersession(cached.contracts) };
   const settings = normalizeSettings(await ports.getSettings());
   if (settings.sampleMode) return sampleContracts(ports);
   return { contracts: [], unreadable: [], message: 'No register loaded yet.', status: 'never' };
@@ -179,6 +181,8 @@ export async function getDashboard(ports) {
   const data = await currentDataset(ports);
   const asOf = ports.today();
   const assessments = assessAll(data.contracts, settings, asOf);
+  const current = assessments.filter((a) => !a.superseded);
+  const superseded = assessments.filter((a) => a.superseded);
   let fallback = null;
   if (settings.lastSyncStatus === 'permission-denied' && !settings.sampleMode) {
     fallback = await buildPermissionFallback(ports, { pageId: settings.registerPageId, pageTitle: settings.registerTitle });
@@ -195,9 +199,10 @@ export async function getDashboard(ports) {
       source: data.source || 'register'
     },
     unreadable: data.unreadable || [],
-    summary: summarize(assessments, { asOf }),
-    roi: roiSummary(assessments, { asOf }),
-    rows: assessments.map(toRow),
+    summary: summarize(current, { asOf }),
+    roi: roiSummary(current, { asOf }),
+    rows: current.map(toRow),
+    superseded: { count: superseded.length, rows: superseded.map(toRow) },
     fallback,
     siteUrl: ports.siteUrl(),
     canCreateIssue: Boolean(settings.jiraProjectKey) || true
@@ -237,6 +242,12 @@ export async function createReviewIssue(ports, { contractId, projectKey, assigne
   const data = await currentDataset(ports);
   const contract = data.contracts.find((c) => c.id === contractId);
   if (!contract) throw new UserFacingError(`No contract with id ${contractId} in the current register.`, 'not-found');
+  if (contract.superseded) {
+    throw new UserFacingError(
+      `${contract.id} is superseded by ${contract.supersededBy} (effective ${contract.supersededByEffectiveDate}). Create the review issue for the latest effective document instead.`,
+      'superseded'
+    );
+  }
 
   const asOf = ports.today();
   const assessment = assessContract(contract, { asOf, thresholds: thresholdsOf(settings) });

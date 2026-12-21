@@ -64,6 +64,12 @@ export function assessContract(contract, ctx) {
     daysToRenewal: contract.renewalDate ? daysUntil(contract.renewalDate, ctx.asOf) : null,
     renewalDate: contract.renewalDate,
     noticeDeadline: contract.noticeDeadline,
+    effectiveDate: contract.effectiveDate || null,
+    supersedes: contract.supersedes || null,
+    isAmendment: Boolean(contract.isAmendment || contract.supersedes),
+    superseded: Boolean(contract.superseded),
+    supersededBy: contract.supersededBy || null,
+    supersededByEffectiveDate: contract.supersededByEffectiveDate || null,
     annualValue: annualValueOf(contract),
     currency: contract.currency || 'KRW',
     clause: contract.clause || null,
@@ -73,9 +79,11 @@ export function assessContract(contract, ctx) {
 
 const GRADE_ORDER = { warning: 0, watch: 1, safe: 2 };
 
-/** Sort: worst grade first, then score, then nearest notice deadline. */
+/** Sort: worst grade first, then score, then nearest notice deadline. Superseded rows always last. */
 export function sortAssessments(list) {
   return [...list].sort((a, b) => {
+    const sup = (a.superseded ? 1 : 0) - (b.superseded ? 1 : 0);
+    if (sup !== 0) return sup;
     const g = GRADE_ORDER[a.grade] - GRADE_ORDER[b.grade];
     if (g !== 0) return g;
     if (b.score !== a.score) return b.score - a.score;
@@ -85,18 +93,19 @@ export function sortAssessments(list) {
   });
 }
 
-/** Header numbers for the dashboard. */
+/** Header numbers for the dashboard. Superseded rows are excluded from the counts. */
 export function summarize(assessments, ctx) {
+  const active = assessments.filter((a) => !a.superseded);
   const counts = { warning: 0, watch: 0, safe: 0 };
-  for (const a of assessments) counts[a.grade] += 1;
+  for (const a of active) counts[a.grade] += 1;
   return {
-    total: assessments.length,
+    total: active.length,
     warning: counts.warning,
     watch: counts.watch,
     safe: counts.safe,
-    needsChecking: assessments.filter((a) => a.needsChecking).length,
-    dueIn30Days: assessments.filter((a) => a.daysToNotice !== null && a.daysToNotice <= 30 && a.daysToNotice >= 0).length,
-    overdueNotice: assessments.filter((a) => a.daysToNotice !== null && a.daysToNotice < 0).length,
+    needsChecking: active.filter((a) => a.needsChecking).length,
+    dueIn30Days: active.filter((a) => a.daysToNotice !== null && a.daysToNotice <= 30 && a.daysToNotice >= 0).length,
+    overdueNotice: active.filter((a) => a.daysToNotice !== null && a.daysToNotice < 0).length,
     asOf: ctx.asOf
   };
 }
@@ -115,7 +124,12 @@ export function toRow(a) {
     renewalDate: a.renewalDate,
     daysToRenewal: a.daysToRenewal,
     annualValue: a.annualValue,
-    clause: a.clause || null
+    clause: a.clause || null,
+    effectiveDate: a.effectiveDate || null,
+    supersedes: a.supersedes || null,
+    superseded: Boolean(a.superseded),
+    supersededBy: a.supersededBy || null,
+    supersededByEffectiveDate: a.supersededByEffectiveDate || null
   };
 }
 
@@ -127,20 +141,23 @@ export function toRow(a) {
  * `assessments` is expected worst-first (sortAssessments).
  */
 export function roiSummary(assessments, { asOf } = {}) {
-  const warning = assessments.filter((a) => a.grade === 'warning');
-  const watch = assessments.filter((a) => a.grade === 'watch');
+  // Superseded old contracts never count and never get quoted: the latest
+  // effective-date amendment is the document that binds the renewal.
+  const active = assessments.filter((a) => !a.superseded);
+  const warning = active.filter((a) => a.grade === 'warning');
+  const watch = active.filter((a) => a.grade === 'watch');
   const atRiskArr = warning.reduce((sum, a) => sum + (a.annualValue || 0), 0);
   const watchArr = watch.reduce((sum, a) => sum + (a.annualValue || 0), 0);
   const currencies = [...new Set(warning.map((a) => a.currency || 'KRW'))];
   const currency = currencies.length === 1 ? currencies[0] : currencies.length === 0 ? 'KRW' : 'MIXED';
 
-  const notices = assessments.filter((a) => a.daysToNotice !== null).sort((a, b) => a.daysToNotice - b.daysToNotice);
+  const notices = active.filter((a) => a.daysToNotice !== null).sort((a, b) => a.daysToNotice - b.daysToNotice);
   const nearestNotice = notices[0] || null;
-  const renewals = assessments.filter((a) => a.daysToRenewal !== null).sort((a, b) => a.daysToRenewal - b.daysToRenewal);
+  const renewals = active.filter((a) => a.daysToRenewal !== null).sort((a, b) => a.daysToRenewal - b.daysToRenewal);
   const nearestRenewal = renewals[0] || null;
 
-  const clauseRow = assessments.find((a) => a.clause) || null;
-  const escalateRow = warning[0] || assessments[0] || null;
+  const clauseRow = active.find((a) => a.clause) || null;
+  const escalateRow = warning[0] || active[0] || null;
 
   return {
     asOf: asOf || null,

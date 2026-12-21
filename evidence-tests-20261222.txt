@@ -1,0 +1,707 @@
+# Renewal Desk — final gate evidence (Codegeist 2026) — Gemini Re: Q-1221-03 + Muse guide applied
+# run at 2026-12-22 00:33 KST
+# Node v22.14.0 · Node v26.13.0 · @forge/manifest 13.10.0 (offline schema validate) — no login/deploy/push performed
+
+## 1. npm test — Node v22.14.0
+
+> renewal-desk@0.1.0 test
+> node --test tests/*.test.js
+
+TAP version 13
+# Subtest: parseNumber handles register formatting
+ok 1 - parseNumber handles register formatting
+  ---
+  duration_ms: 0.94778
+  ...
+# Subtest: parseRate reads percent and fraction forms
+ok 2 - parseRate reads percent and fraction forms
+  ---
+  duration_ms: 0.1957
+  ...
+# Subtest: parseFlag only accepts explicit words
+ok 3 - parseFlag only accepts explicit words
+  ---
+  duration_ms: 0.12064
+  ...
+# Subtest: parseDate normalises the three separators and rejects nonsense
+ok 4 - parseDate normalises the three separators and rejects nonsense
+  ---
+  duration_ms: 1.9721
+  ...
+# Subtest: normalizeContract lists every rule input it could not read
+ok 5 - normalizeContract lists every rule input it could not read
+  ---
+  duration_ms: 0.79036
+  ...
+# Subtest: normalizeContract gives a stable id when the register has none
+ok 6 - normalizeContract gives a stable id when the register has none
+  ---
+  duration_ms: 0.11589
+  ...
+# Subtest: dedupeContracts keeps the first of an exact repeat
+ok 7 - dedupeContracts keeps the first of an exact repeat
+  ---
+  duration_ms: 0.19916
+  ...
+# Subtest: description carries the score, every hit with its formula and the checklist
+ok 8 - description carries the score, every hit with its formula and the checklist
+  ---
+  duration_ms: 1.88492
+  ...
+# Subtest: description quotes the contract clause from the register when one is recorded
+ok 9 - description quotes the contract clause from the register when one is recorded
+  ---
+  duration_ms: 0.43634
+  ...
+# Subtest: an unevaluated rule is described as skipped, with the missing field named
+ok 10 - an unevaluated rule is described as skipped, with the missing field named
+  ---
+  duration_ms: 0.29351
+  ...
+# Subtest: ADF is a valid doc with a bullet list per hit and no empty paragraphs
+ok 11 - ADF is a valid doc with a bullet list per hit and no empty paragraphs
+  ---
+  duration_ms: 0.5293
+  ...
+# Subtest: the issue draft is trimmed, labelled and dated
+ok 12 - the issue draft is trimmed, labelled and dated
+  ---
+  duration_ms: 0.36233
+  ...
+# Subtest: dedupe labels are stable and URL-safe
+ok 13 - dedupe labels are stable and URL-safe
+  ---
+  duration_ms: 0.12322
+  ...
+# Subtest: manifest parses and declares the three contest surfaces
+ok 14 - manifest parses and declares the three contest surfaces
+  ---
+  duration_ms: 0.98495
+  ...
+# Subtest: rovo:mcp name and tool keys stay inside the documented limits
+ok 15 - rovo:mcp name and tool keys stay inside the documented limits
+  ---
+  duration_ms: 0.22245
+  ...
+# Subtest: every action resolves to a function handler that the code exports
+ok 16 - every action resolves to a function handler that the code exports
+  ---
+  duration_ms: 0.19535
+  ...
+# Subtest: actions declare the inputs their handlers read
+ok 17 - actions declare the inputs their handlers read
+  ---
+  duration_ms: 0.66836
+  ...
+# Subtest: UI modules point at a resource that exists, and the resolver is a function
+ok 18 - UI modules point at a resource that exists, and the resolver is a function
+  ---
+  duration_ms: 0.28856
+  ...
+# Subtest: scopes are the minimum set: read both products, write only Jira issues
+ok 19 - scopes are the minimum set: read both products, write only Jira issues
+  ---
+  duration_ms: 0.18094
+  ...
+# Subtest: every declared function, action and module entry is actually used
+ok 20 - every declared function, action and module entry is actually used
+  ---
+  duration_ms: 0.22271
+  ...
+# Subtest: adapter calls and declared scopes line up one to one
+ok 21 - adapter calls and declared scopes line up one to one
+  ---
+  duration_ms: 0.30279
+  ...
+# Subtest: app.rovo metadata is present and inside its limits
+ok 22 - app.rovo metadata is present and inside its limits
+  ---
+  duration_ms: 0.35689
+  ...
+# Subtest: runtime matches the Forge node runtime and stays small
+ok 23 - runtime matches the Forge node runtime and stays small
+  ---
+  duration_ms: 0.33178
+  ...
+# Subtest: Runs on Atlassian: no external egress and no hardcoded secrets in shipped code
+ok 24 - Runs on Atlassian: no external egress and no hardcoded secrets in shipped code
+  ---
+  duration_ms: 2.0783
+  ...
+# Subtest: list tool returns the worst renewals inside the window, with days left
+ok 25 - list tool returns the worst renewals inside the window, with days left
+  ---
+  duration_ms: 4.649639
+  ...
+# Subtest: list tool filters by grade and clamps silly windows
+ok 26 - list tool filters by grade and clamps silly windows
+  ---
+  duration_ms: 0.67919
+  ...
+# Subtest: risk tool explains one contract rule by rule
+ok 27 - risk tool explains one contract rule by rule
+  ---
+  duration_ms: 0.62942
+  ...
+# Subtest: risk tool asks for an id when it has none
+ok 28 - risk tool asks for an id when it has none
+  ---
+  duration_ms: 0.36796
+  ...
+# Subtest: create tool reports the new issue, and the existing one on the second try
+ok 29 - create tool reports the new issue, and the existing one on the second try
+  ---
+  duration_ms: 2.29514
+  ...
+# Subtest: create tool explains a missing project instead of failing silently
+ok 30 - create tool explains a missing project instead of failing silently
+  ---
+  duration_ms: 0.1664
+  ...
+# Subtest: every MCP answer leads with the same ROI banner line as the dashboard
+ok 31 - every MCP answer leads with the same ROI banner line as the dashboard
+  ---
+  duration_ms: 1.32802
+  ...
+# Subtest: list tool explains a permission fallback instead of returning an empty list
+ok 32 - list tool explains a permission fallback instead of returning an empty list
+  ---
+  duration_ms: 77.760235
+  ...
+# Subtest: stripTags keeps the text and decodes the entities Confluence writes
+ok 33 - stripTags keeps the text and decodes the entities Confluence writes
+  ---
+  duration_ms: 0.91751
+  ...
+# Subtest: headerToField maps English and Korean headers
+ok 34 - headerToField maps English and Korean headers
+  ---
+  duration_ms: 0.25334
+  ...
+# Subtest: parseTables finds every table on the page
+ok 35 - parseTables finds every table on the page
+  ---
+  duration_ms: 0.60881
+  ...
+# Subtest: the register table wins over a layout table above it
+ok 36 - the register table wins over a layout table above it
+  ---
+  duration_ms: 1.41511
+  ...
+# Subtest: a page without a table says so instead of returning an empty register
+ok 37 - a page without a table says so instead of returning an empty register
+  ---
+  duration_ms: 0.12634
+  ...
+# Subtest: unrecognised headers are rejected with the header list
+ok 38 - unrecognised headers are rejected with the header list
+  ---
+  duration_ms: 0.21845
+  ...
+# Subtest: missing columns are listed, and the rows still load
+ok 39 - missing columns are listed, and the rows still load
+  ---
+  duration_ms: 0.19378
+  ...
+# Subtest: annualValueOf scales the renewal price to twelve months and never guesses
+ok 40 - annualValueOf scales the renewal price to twelve months and never guesses
+  ---
+  duration_ms: 0.58454
+  ...
+# Subtest: formatMoney prints compact won and dollar amounts
+ok 41 - formatMoney prints compact won and dollar amounts
+  ---
+  duration_ms: 28.787988
+  ...
+# Subtest: ROI banner: at-risk ARR total, renewal D-day, notice D-day, clause quote and escalation target
+ok 42 - ROI banner: at-risk ARR total, renewal D-day, notice D-day, clause quote and escalation target
+  ---
+  duration_ms: 2.43288
+  ...
+# Subtest: the clause column is parsed from the register table
+ok 43 - the clause column is parsed from the register table
+  ---
+  duration_ms: 0.15688
+  ...
+# Subtest: isPermissionError recognises 403/401 errors in any shape
+ok 44 - isPermissionError recognises 403/401 errors in any shape
+  ---
+  duration_ms: 0.36429
+  ...
+# Subtest: accessGuidance gives the page link, a copy-ready message and steps
+ok 45 - accessGuidance gives the page link, a copy-ready message and steps
+  ---
+  duration_ms: 0.19893
+  ...
+# Subtest: R1 boundary: 7 / 30 / 60 days
+ok 46 - R1 boundary: 7 / 30 / 60 days
+  ---
+  duration_ms: 1.67665
+  ...
+# Subtest: R1 marks an overdue notice deadline as a hit, not a negative number
+ok 47 - R1 marks an overdue notice deadline as a hit, not a negative number
+  ---
+  duration_ms: 0.28103
+  ...
+# Subtest: R2 boundaries: 5% / 10% / 20% and a price drop
+ok 48 - R2 boundaries: 5% / 10% / 20% and a price drop
+  ---
+  duration_ms: 0.44528
+  ...
+# Subtest: R3: 2x and 3x term extensions
+ok 49 - R3: 2x and 3x term extensions
+  ---
+  duration_ms: 0.20264
+  ...
+# Subtest: R5 counts penalty in months of the current price
+ok 50 - R5 counts penalty in months of the current price
+  ---
+  duration_ms: 0.22852
+  ...
+# Subtest: R6 needs sole source AND zero alternatives
+ok 51 - R6 needs sole source AND zero alternatives
+  ---
+  duration_ms: 0.18165
+  ...
+# Subtest: R7 needs two incident issues
+ok 52 - R7 needs two incident issues
+  ---
+  duration_ms: 0.60092
+  ...
+# Subtest: missing input is reported, never scored as safe
+ok 53 - missing input is reported, never scored as safe
+  ---
+  duration_ms: 0.34937
+  ...
+# Subtest: score is the plain sum of the rules and never exceeds 100
+ok 54 - score is the plain sum of the rules and never exceeds 100
+  ---
+  duration_ms: 0.37083
+  ...
+# Subtest: grades follow the thresholds
+ok 55 - grades follow the thresholds
+  ---
+  duration_ms: 0.3168
+  ...
+# Subtest: sorting puts warnings first, then score, then the nearest deadline
+ok 56 - sorting puts warnings first, then score, then the nearest deadline
+  ---
+  duration_ms: 0.22676
+  ...
+# Subtest: summarize counts what the dashboard header shows
+ok 57 - summarize counts what the dashboard header shows
+  ---
+  duration_ms: 0.913619
+  ...
+# Subtest: the same contract always produces the same score (determinism)
+ok 58 - the same contract always produces the same score (determinism)
+  ---
+  duration_ms: 0.21521
+  ...
+# Subtest: a plain title becomes a title-contains CQL
+ok 59 - a plain title becomes a title-contains CQL
+  ---
+  duration_ms: 0.64941
+  ...
+# Subtest: a quote in the title is escaped for CQL, not dropped
+ok 60 - a quote in the title is escaped for CQL, not dropped
+  ---
+  duration_ms: 0.20018
+  ...
+# Subtest: a backslash is escaped before the quote it follows
+ok 61 - a backslash is escaped before the quote it follows
+  ---
+  duration_ms: 0.09154
+  ...
+# Subtest: the query parameters carry the CQL and the limit
+ok 62 - the query parameters carry the CQL and the limit
+  ---
+  duration_ms: 0.1376
+  ...
+# Subtest: the encoded query has no raw space, quote or backslash
+ok 63 - the encoded query has no raw space, quote or backslash
+  ---
+  duration_ms: 1.94905
+  ...
+# Subtest: the limit falls back to 10 for nonsense and carries a real number through
+ok 64 - the limit falls back to 10 for nonsense and carries a real number through
+  ---
+  duration_ms: 0.13912
+  ...
+# Subtest: an empty query still produces a usable query string
+ok 65 - an empty query still produces a usable query string
+  ---
+  duration_ms: 0.14671
+  ...
+# Subtest: first run shows the eight sample contracts with a spread of grades
+ok 66 - first run shows the eight sample contracts with a spread of grades
+  ---
+  duration_ms: 4.41748
+  ...
+# Subtest: two hand-checked contracts score exactly as worked out on paper
+ok 67 - two hand-checked contracts score exactly as worked out on paper
+  ---
+  duration_ms: 0.57472
+  ...
+# Subtest: a contract with empty cells is flagged, not called safe
+ok 68 - a contract with empty cells is flagged, not called safe
+  ---
+  duration_ms: 0.55069
+  ...
+# Subtest: sync reads a register table, stores it and reports the unreadable row
+ok 69 - sync reads a register table, stores it and reports the unreadable row
+  ---
+  duration_ms: 1.78678
+  ...
+# Subtest: sync without a register and without sample mode asks for one
+ok 70 - sync without a register and without sample mode asks for one
+  ---
+  duration_ms: 0.40536
+  ...
+# Subtest: an unreadable page becomes a readable error, not a stack trace
+ok 71 - an unreadable page becomes a readable error, not a stack trace
+  ---
+  duration_ms: 0.31202
+  ...
+# Subtest: unknown contract id is reported
+ok 72 - unknown contract id is reported
+  ---
+  duration_ms: 0.30492
+  ...
+# Subtest: creating a review issue writes the numbers, the label and the due date
+ok 73 - creating a review issue writes the numbers, the label and the due date
+  ---
+  duration_ms: 0.90849
+  ...
+# Subtest: a second click returns the existing issue instead of a duplicate
+ok 74 - a second click returns the existing issue instead of a duplicate
+  ---
+  duration_ms: 1.10791
+  ...
+# Subtest: creating without a project key stops before writing anything
+ok 75 - creating without a project key stops before writing anything
+  ---
+  duration_ms: 0.37749
+  ...
+# Subtest: the dashboard carries the ROI banner numbers
+ok 76 - the dashboard carries the ROI banner numbers
+  ---
+  duration_ms: 0.40193
+  ...
+# Subtest: a Confluence 403 becomes a graceful fallback with guidance and Jira alternative evidence
+ok 77 - a Confluence 403 becomes a graceful fallback with guidance and Jira alternative evidence
+  ---
+  duration_ms: 11.499559
+  ...
+# Subtest: a cached register is still served when a later sync is denied, with the fallback attached
+ok 78 - a cached register is still served when a later sync is denied, with the fallback attached
+  ---
+  duration_ms: 0.72564
+  ...
+# Subtest: sample register: CT-1005 is superseded by its later-effective amendment CT-1005-A1
+ok 79 - sample register: CT-1005 is superseded by its later-effective amendment CT-1005-A1
+  ---
+  duration_ms: 3.6913
+  ...
+# Subtest: the latest effectiveDate wins regardless of row order in the register
+ok 80 - the latest effectiveDate wins regardless of row order in the register
+  ---
+  duration_ms: 0.72422
+  ...
+# Subtest: an amendment without an effectiveDate cannot supersede a dated contract
+ok 81 - an amendment without an effectiveDate cannot supersede a dated contract
+  ---
+  duration_ms: 0.18391
+  ...
+# Subtest: a chain A <- B <- C resolves to the latest document C and supersedes both earlier rows
+ok 82 - a chain A <- B <- C resolves to the latest document C and supersedes both earlier rows
+  ---
+  duration_ms: 0.1462
+  ...
+# Subtest: conflicting old contract vs amendment: the amendment is cited and the old terms are counted once
+ok 83 - conflicting old contract vs amendment: the amendment is cited and the old terms are counted once
+  ---
+  duration_ms: 11.503699
+  ...
+# Subtest: review issue: the superseded row is refused, the amendment is accepted with its document line
+ok 84 - review issue: the superseded row is refused, the amendment is accepted with its document line
+  ---
+  duration_ms: 1.73605
+  ...
+# Subtest: MCP: the old row says SUPERSEDED and points to the amendment; list notes the excluded row
+ok 85 - MCP: the old row says SUPERSEDED and points to the amendment; list notes the excluded row
+  ---
+  duration_ms: 2.2129
+  ...
+# Subtest: the register parser reads Effective Date and Supersedes columns (and no longer aliases effective date to renewal date)
+ok 86 - the register parser reads Effective Date and Supersedes columns (and no longer aliases effective date to renewal date)
+  ---
+  duration_ms: 1.97281
+  ...
+# Subtest: dashboard renders the summary, every contract and the sample banner
+ok 87 - dashboard renders the summary, every contract and the sample banner
+  ---
+  duration_ms: 51.713567
+  ...
+# Subtest: clicking a row opens the detail with the rule cards and their evidence
+ok 88 - clicking a row opens the detail with the rule cards and their evidence
+  ---
+  duration_ms: 64.613346
+  ...
+# Subtest: the needs-checking banner appears for a contract with empty cells
+ok 89 - the needs-checking banner appears for a contract with empty cells
+  ---
+  duration_ms: 26.119148
+  ...
+# Subtest: creating a review issue shows the issue key, and a second click does not duplicate
+ok 90 - creating a review issue shows the issue key, and a second click does not duplicate
+  ---
+  duration_ms: 41.473028
+  ...
+# Subtest: first run without data opens the three step wizard, and sample data is one click
+ok 91 - first run without data opens the three step wizard, and sample data is one click
+  ---
+  duration_ms: 17.195069
+  ...
+# [renewal-desk] getDashboard failed: Error: storage unavailable
+#     at ports.getSettings (file:///workspace/work/codegeist-renewal-desk/tests/ui.test.js:127:11)
+#     at getDashboard (file:///workspace/work/codegeist-renewal-desk/src/service.js:180:50)
+#     at getDashboard (file:///workspace/work/codegeist-renewal-desk/src/resolvers/index.js:12:25)
+#     at resolver (file:///workspace/work/codegeist-renewal-desk/src/resolvers/index.js:29:20)
+#     at invoke (file:///workspace/work/codegeist-renewal-desk/tests/ui.test.js:26:44)
+#     at call (file:///workspace/work/codegeist-renewal-desk/ui/app.js:407:23)
+#     at loadDashboard (file:///workspace/work/codegeist-renewal-desk/ui/app.js:416:26)
+#     at Object.start (file:///workspace/work/codegeist-renewal-desk/ui/app.js:611:18)
+#     at TestContext.<anonymous> (file:///workspace/work/codegeist-renewal-desk/tests/ui.test.js:130:7)
+#     at Test.runInAsyncScope (node:async_hooks:211:14)
+# Subtest: the wizard loads a real register page and lands on a dashboard of that register
+ok 92 - the wizard loads a real register page and lands on a dashboard of that register
+  ---
+  duration_ms: 41.364197
+  ...
+# Subtest: a resolver failure is shown as a sentence, not a blank screen
+ok 93 - a resolver failure is shown as a sentence, not a blank screen
+  ---
+  duration_ms: 7.17392
+  ...
+# Subtest: the ROI banner tops the dashboard and its Escalate button opens the review issue in one click
+ok 94 - the ROI banner tops the dashboard and its Escalate button opens the review issue in one click
+  ---
+  duration_ms: 34.015218
+  ...
+# Subtest: the detail screen quotes the contract clause from the register
+ok 95 - the detail screen quotes the contract clause from the register
+  ---
+  duration_ms: 21.597319
+  ...
+# Subtest: a Confluence 403 opens the permission fallback scene with guidance and alternative evidence
+ok 96 - a Confluence 403 opens the permission fallback scene with guidance and alternative evidence
+  ---
+  duration_ms: 60.132456
+  ...
+# Subtest: the dashboard shows the superseded old contract in its own section with a Superseded badge
+ok 97 - the dashboard shows the superseded old contract in its own section with a Superseded badge
+  ---
+  duration_ms: 11.664699
+  ...
+# Subtest: a superseded detail explains the conflict and disables issue creation; the amendment is cited
+ok 98 - a superseded detail explains the conflict and disables issue creation; the amendment is cited
+  ---
+  duration_ms: 47.921407
+  ...
+# Subtest: a cached register still renders with a permission banner instead of a blank screen
+ok 99 - a cached register still renders with a permission banner instead of a blank screen
+  ---
+  duration_ms: 10.25692
+  ...
+1..99
+# tests 99
+# suites 0
+# pass 99
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1765.143485
+
+## 2. node --test — Node v26.13.0
+✔ parseNumber handles register formatting (2.20545ms)
+✔ parseRate reads percent and fraction forms (3.994849ms)
+✔ parseFlag only accepts explicit words (0.14286ms)
+✔ parseDate normalises the three separators and rejects nonsense (0.30056ms)
+✔ normalizeContract lists every rule input it could not read (0.68745ms)
+✔ normalizeContract gives a stable id when the register has none (0.12944ms)
+✔ dedupeContracts keeps the first of an exact repeat (0.16763ms)
+✔ description carries the score, every hit with its formula and the checklist (7.270109ms)
+✔ description quotes the contract clause from the register when one is recorded (0.37168ms)
+✔ an unevaluated rule is described as skipped, with the missing field named (0.34301ms)
+✔ ADF is a valid doc with a bullet list per hit and no empty paragraphs (0.43782ms)
+✔ the issue draft is trimmed, labelled and dated (0.41517ms)
+✔ dedupe labels are stable and URL-safe (0.11916ms)
+✔ manifest parses and declares the three contest surfaces (0.99124ms)
+✔ rovo:mcp name and tool keys stay inside the documented limits (0.17076ms)
+✔ every action resolves to a function handler that the code exports (0.16456ms)
+✔ actions declare the inputs their handlers read (0.55775ms)
+✔ UI modules point at a resource that exists, and the resolver is a function (0.18015ms)
+✔ scopes are the minimum set: read both products, write only Jira issues (0.15457ms)
+✔ every declared function, action and module entry is actually used (0.240939ms)
+✔ adapter calls and declared scopes line up one to one (0.38384ms)
+✔ app.rovo metadata is present and inside its limits (0.19979ms)
+✔ runtime matches the Forge node runtime and stays small (0.1963ms)
+✔ Runs on Atlassian: no external egress and no hardcoded secrets in shipped code (1.81505ms)
+✔ list tool returns the worst renewals inside the window, with days left (3.827549ms)
+✔ list tool filters by grade and clamps silly windows (1.56462ms)
+✔ risk tool explains one contract rule by rule (0.65917ms)
+✔ risk tool asks for an id when it has none (0.42163ms)
+✔ create tool reports the new issue, and the existing one on the second try (1.64045ms)
+✔ create tool explains a missing project instead of failing silently (0.16698ms)
+✔ every MCP answer leads with the same ROI banner line as the dashboard (3.52879ms)
+✔ list tool explains a permission fallback instead of returning an empty list (81.230145ms)
+✔ stripTags keeps the text and decodes the entities Confluence writes (1.10223ms)
+✔ headerToField maps English and Korean headers (0.25613ms)
+✔ parseTables finds every table on the page (0.46996ms)
+✔ the register table wins over a layout table above it (1.59669ms)
+✔ a page without a table says so instead of returning an empty register (0.23525ms)
+✔ unrecognised headers are rejected with the header list (0.232ms)
+✔ missing columns are listed, and the rows still load (0.19269ms)
+✔ annualValueOf scales the renewal price to twelve months and never guesses (0.77118ms)
+✔ formatMoney prints compact won and dollar amounts (33.203818ms)
+✔ ROI banner: at-risk ARR total, renewal D-day, notice D-day, clause quote and escalation target (2.3591ms)
+✔ the clause column is parsed from the register table (0.1788ms)
+✔ isPermissionError recognises 403/401 errors in any shape (0.48514ms)
+✔ accessGuidance gives the page link, a copy-ready message and steps (0.21965ms)
+✔ R1 boundary: 7 / 30 / 60 days (1.909029ms)
+✔ R1 marks an overdue notice deadline as a hit, not a negative number (0.25758ms)
+✔ R2 boundaries: 5% / 10% / 20% and a price drop (0.55287ms)
+✔ R3: 2x and 3x term extensions (0.22319ms)
+✔ R5 counts penalty in months of the current price (0.25293ms)
+✔ R6 needs sole source AND zero alternatives (0.18663ms)
+✔ R7 needs two incident issues (0.62126ms)
+✔ missing input is reported, never scored as safe (0.40633ms)
+✔ score is the plain sum of the rules and never exceeds 100 (0.27887ms)
+✔ grades follow the thresholds (0.88551ms)
+✔ sorting puts warnings first, then score, then the nearest deadline (0.21416ms)
+✔ summarize counts what the dashboard header shows (0.30702ms)
+✔ the same contract always produces the same score (determinism) (1.21933ms)
+✔ a plain title becomes a title-contains CQL (0.97396ms)
+✔ a quote in the title is escaped for CQL, not dropped (0.20319ms)
+✔ a backslash is escaped before the quote it follows (1.91745ms)
+✔ the query parameters carry the CQL and the limit (0.17941ms)
+✔ the encoded query has no raw space, quote or backslash (0.2028ms)
+✔ the limit falls back to 10 for nonsense and carries a real number through (0.13596ms)
+✔ an empty query still produces a usable query string (0.11626ms)
+✔ first run shows the eight sample contracts with a spread of grades (4.123379ms)
+✔ two hand-checked contracts score exactly as worked out on paper (0.52058ms)
+✔ a contract with empty cells is flagged, not called safe (0.57068ms)
+✔ sync reads a register table, stores it and reports the unreadable row (3.58931ms)
+✔ sync without a register and without sample mode asks for one (0.65681ms)
+✔ an unreadable page becomes a readable error, not a stack trace (0.39525ms)
+✔ unknown contract id is reported (0.3832ms)
+✔ creating a review issue writes the numbers, the label and the due date (1.02111ms)
+✔ a second click returns the existing issue instead of a duplicate (0.54682ms)
+✔ creating without a project key stops before writing anything (0.28818ms)
+✔ the dashboard carries the ROI banner numbers (0.44581ms)
+✔ a Confluence 403 becomes a graceful fallback with guidance and Jira alternative evidence (11.781859ms)
+✔ a cached register is still served when a later sync is denied, with the fallback attached (0.73789ms)
+✔ sample register: CT-1005 is superseded by its later-effective amendment CT-1005-A1 (4.600629ms)
+✔ the latest effectiveDate wins regardless of row order in the register (0.68422ms)
+✔ an amendment without an effectiveDate cannot supersede a dated contract (0.21545ms)
+✔ a chain A <- B <- C resolves to the latest document C and supersedes both earlier rows (0.1587ms)
+✔ conflicting old contract vs amendment: the amendment is cited and the old terms are counted once (16.186029ms)
+✔ review issue: the superseded row is refused, the amendment is accepted with its document line (1.66064ms)
+✔ MCP: the old row says SUPERSEDED and points to the amendment; list notes the excluded row (1.4508ms)
+✔ the register parser reads Effective Date and Supersedes columns (and no longer aliases effective date to renewal date) (2.01488ms)
+✔ dashboard renders the summary, every contract and the sample banner (35.728938ms)
+✔ clicking a row opens the detail with the rule cards and their evidence (43.332317ms)
+✔ the needs-checking banner appears for a contract with empty cells (31.801308ms)
+✔ creating a review issue shows the issue key, and a second click does not duplicate (34.450098ms)
+✔ first run without data opens the three step wizard, and sample data is one click (18.415139ms)
+[renewal-desk] getDashboard failed: Error: storage unavailable
+    at ports.getSettings (file:///workspace/work/codegeist-renewal-desk/tests/ui.test.js:127:11)
+    at getDashboard (file:///workspace/work/codegeist-renewal-desk/src/service.js:180:50)
+    at getDashboard (file:///workspace/work/codegeist-renewal-desk/src/resolvers/index.js:12:25)
+    at resolver (file:///workspace/work/codegeist-renewal-desk/src/resolvers/index.js:29:20)
+    at invoke (file:///workspace/work/codegeist-renewal-desk/tests/ui.test.js:26:44)
+    at call (file:///workspace/work/codegeist-renewal-desk/ui/app.js:407:23)
+    at loadDashboard (file:///workspace/work/codegeist-renewal-desk/ui/app.js:416:26)
+    at Object.start (file:///workspace/work/codegeist-renewal-desk/ui/app.js:611:18)
+    at TestContext.<anonymous> (file:///workspace/work/codegeist-renewal-desk/tests/ui.test.js:130:7)
+    at Test.runInAsyncScope (node:async_hooks:226:14)
+✔ the wizard loads a real register page and lands on a dashboard of that register (39.263058ms)
+✔ a resolver failure is shown as a sentence, not a blank screen (6.810689ms)
+✔ the ROI banner tops the dashboard and its Escalate button opens the review issue in one click (26.301439ms)
+✔ the detail screen quotes the contract clause from the register (21.097958ms)
+✔ a Confluence 403 opens the permission fallback scene with guidance and alternative evidence (58.252657ms)
+✔ the dashboard shows the superseded old contract in its own section with a Superseded badge (15.605749ms)
+✔ a superseded detail explains the conflict and disables issue creation; the amendment is cited (46.986257ms)
+✔ a cached register still renders with a permission banner instead of a blank screen (10.518459ms)
+ℹ tests 99
+ℹ suites 0
+ℹ pass 99
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1321.373421
+
+## 3. syntax check — node --check on every src/ui/scripts/tests/data file
+31 files checked, errors: 0
+
+## 4. build:ui
+built static/main.js (112.3 KB)
+
+## 5. demo (fixture date 2026-12-14)
+Renewal Desk — sample — as of 2026-12-14
+RENEWAL DESK ROI — at-risk ARR ₩34.6M across 2 warning contract(s) · watch ₩30.6M · next renewal D-22 2027-01-05 (CT-1004 SK Networks) · next notice D-5 2026-12-19 (CT-1001) · clause CT-1002: "Auto-renews for a further 24 months unless written notice is given 30 days before expiry. Early termination: 35% of the remaining contract …" · 1-click escalate: call create-review-issue with contractId CT-1002
+8 contracts | 2 warning | 3 watch | 3 safe | 1 needs checking | 5 notices inside 30 days
+
+ID	VENDOR	NOTICE	DAYS	SCORE	GRADE
+CT-1002	Daehan Logistics — Inland transport, Gyeonggi–	2027-01-04	21	71/100	WARNING
+CT-1004	SK Networks — Laptop and monitor leasing (120 	2026-12-20	6	68/100	WARNING
+CT-1001	Hanwha Office Solutions — Office printer renta	2026-12-19	5	52/100	WATCH
+CT-1008	Pacific Packaging — Corrugated cartons, monthl	2026-12-27	13	50/100	WATCH
+CT-1006	Cleanroom Services Ltd. — Cleanroom maintenanc	not recorded	?	38/100	WATCH*
+CT-1007	Lab Equipment Partners — Metrology calibration	2027-01-12	29	27/100	SAFE
+CT-1003	Precision Tools Co. — CNC spindle maintenance	2027-01-28	45	23/100	SAFE
+CT-1005-A1	Kolon Plastics — Engineering resin supply — Am	2027-03-10	86	5/100	SAFE
+
+* needs checking: a rule input is empty, so that rule was not scored.
+
+Superseded by a later amendment (excluded from scores and ROI) — 1:
+CT-1005	Kolon Plastics — Engineering resin supply	SUPERSEDED by CT-1005-A1 (effective 2026-11-15)
+
+### 5b. demo old contract CT-1005 (superseded)
+Kolon Plastics — Engineering resin supply
+SUPERSEDED by CT-1005-A1 (effective 2026-11-15) — this old row is excluded from the score; cite CT-1005-A1.
+0/100  SAFE   as of 2026-12-14
+
+R1   0  Notice deadline is close
+        86 day(s) left to give notice.
+        days_to_notice = notice_deadline - today; <=7d +25, <=30d +15, <=60d +8
+R2   0  Unit price increase
+
+### 5c. demo amendment CT-1005-A1
+Kolon Plastics — Engineering resin supply — Amendment No. 1
+Amendment — effective 2026-11-15, supersedes CT-1005.
+5/100  SAFE   as of 2026-12-14
+
+R1   0  Notice deadline is close
+        86 day(s) left to give notice.
+        days_to_notice = notice_deadline - today; <=7d +25, <=30d +15, <=60d +8
+R2   0  Unit price increase
+
+## 6. preview
+wrote static/preview.html — 8 scored contracts + 1 superseded row, detail for CT-1004, superseded detail CT-1005, amendment detail CT-1005-A1, permission fallback, wizard step 1
+
+## 7. manifest schema validate (@forge/manifest 13.10.0) — local
+success: false errors: [{"message":"app should NOT have additional property 'rovo'","reference":"valid-document-required","level":"error","line":2,"column":73}]
+(only app.rovo is flagged by the published schema; the manifest reference documents it and CLI 16.1.0 accepts it; mandatory from 2027-01-05)
+
+## 8. scope / secret / PII scan
+manifest scopes: ['read:confluence-content.all', 'search:confluence', 'read:jira-work', 'write:jira-work', 'storage:app']
+search:confluence present: True
+admin/external scopes: False
+secret pattern hits: 0 {'cloud keys': 0, 'github tokens': 0, 'api keys': 0, 'private key': 0, 'jwt': 0, 'credential assignment': 0, 'bearer': 0}
+PII pattern hits: 0 {'email': 0, 'personal path': 0, 'kr phone / rrn': 0}
+process.env hits in shipped code: 0
+fetch( hits in adapter/ui/service/mcp: 0

@@ -17,6 +17,11 @@ if (process.argv[2] && !['--list', 'list'].includes(process.argv[2])) {
   const detail = await getContract(ports, { contractId: process.argv[2] });
   const a = detail.assessment;
   console.log(`${a.vendor} — ${a.item}`);
+  if (a.superseded) {
+    console.log(`SUPERSEDED by ${a.supersededBy} (effective ${a.supersededByEffectiveDate}) — this old row is excluded from the score; cite ${a.supersededBy}.`);
+  } else if (a.effectiveDate || a.supersedes) {
+    console.log(a.supersedes ? `Amendment — effective ${a.effectiveDate || 'not recorded'}, supersedes ${a.supersedes}.` : `Effective date: ${a.effectiveDate}.`);
+  }
   console.log(`${a.score}/100  ${a.grade.toUpperCase()}${a.needsChecking ? '  (needs checking)' : ''}   as of ${detail.asOf}\n`);
   for (const f of a.findings) {
     const mark = f.status === 'hit' ? `+${f.points}` : f.status === 'needs-input' ? '—' : ' 0';
@@ -49,3 +54,12 @@ for (const r of dash.rows) {
   );
 }
 console.log('\n* needs checking: a rule input is empty, so that rule was not scored.');
+if (dash.superseded?.count) {
+  console.log(`\nSuperseded by a later amendment (excluded from scores and ROI) — ${dash.superseded.count}:`);
+  for (const r of dash.superseded.rows) {
+    console.log(
+      `${r.contractId}\t${r.vendor} — ${r.item}`.slice(0, 70) +
+        `\tSUPERSEDED by ${r.supersededBy} (effective ${r.supersededByEffectiveDate})`
+    );
+  }
+}

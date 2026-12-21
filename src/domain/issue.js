@@ -45,6 +45,15 @@ export function buildDescription(assessment, { asOf, registerUrl } = {}) {
     assessment.needsChecking
       ? `Needs checking: ${assessment.missingInputs.join(', ')} — those rules were skipped, not scored as safe.`
       : 'All seven rules could be evaluated.',
+    ...(assessment.superseded
+      ? [`Superseded: this row is superseded by ${assessment.supersededBy} (effective ${assessment.supersededByEffectiveDate}); cite the latest effective document.`]
+      : assessment.effectiveDate || assessment.supersedes
+        ? [
+            assessment.supersedes
+              ? `Document: amendment effective ${assessment.effectiveDate || 'not recorded'} — supersedes ${assessment.supersedes}.`
+              : `Effective date: ${assessment.effectiveDate}.`
+          ]
+        : []),
     ...(assessment.clause ? [`Contract clause (Confluence register): "${assessment.clause}"`] : []),
     '',
     'Why:'

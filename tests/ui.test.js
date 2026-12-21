@@ -208,6 +208,56 @@ test('a Confluence 403 opens the permission fallback scene with guidance and alt
   assert.equal(root.querySelectorAll('tbody tr').length, 8);
 });
 
+test('the dashboard shows the superseded old contract in its own section with a Superseded badge', async () => {
+  const { app, root } = mount({ ports: createFakePorts() });
+  app.start();
+  await settle();
+  assert.equal(root.querySelectorAll('tbody tr').length, 8); // scored table unchanged
+  const section = root.querySelector('[data-testid="superseded-section"]');
+  assert.ok(section, 'superseded section is rendered');
+  assert.match(section.textContent, /Superseded by a later amendment/);
+  const badge = section.querySelector('[data-testid="superseded-badge"]');
+  assert.equal(badge.textContent.trim(), 'Superseded');
+  assert.match(section.textContent, /CT-1005/);
+  assert.match(section.textContent, /CT-1005-A1/);
+  assert.match(section.textContent, /effective 2026-11-15/);
+  // The scored table does not list the superseded row.
+  const table = root.querySelector('[data-testid="contract-table"]');
+  assert.ok(!table.textContent.includes('CT-1005'));
+  assert.match(table.textContent, /Engineering resin supply — Amendment No\. 1/);
+});
+
+test('a superseded detail explains the conflict and disables issue creation; the amendment is cited', async () => {
+  const { app, root } = mount({ ports: createFakePorts({ settings: { jiraProjectKey: 'OPS' } }) });
+  app.start();
+  await settle();
+  // Open the old row from the superseded section via its action button.
+  click(root, '[data-testid="superseded-row"] [data-action="open"][data-id="CT-1005-A1"]');
+  await settle();
+  assert.equal(app.state.phase, 'detail');
+  const amendmentBanner = root.querySelector('[data-testid="amendment-banner"]');
+  assert.ok(amendmentBanner, 'amendment banner is rendered');
+  assert.match(amendmentBanner.textContent, /Latest effective document/);
+  assert.match(amendmentBanner.textContent, /effective 2026-11-15/);
+  assert.match(amendmentBanner.textContent, /supersedes CT-1005/);
+  assert.match(root.textContent, /Effective 2026-11-15 · Quoted from the sample register/);
+  assert.match(root.textContent, /Amendment No\. 1 \(effective 2026-11-15\)/);
+  assert.ok(root.querySelector('[data-action="create"]'), 'amendment can create the review issue');
+
+  // Go back and open the superseded old contract itself.
+  click(root, '[data-action="back"]');
+  await settle();
+  click(root, '[data-testid="superseded-row"] [data-action="open"][data-id="CT-1005"]');
+  await settle();
+  const oldBanner = root.querySelector('[data-testid="superseded-banner"]');
+  assert.ok(oldBanner, 'superseded banner is rendered on the old contract');
+  assert.match(oldBanner.textContent, /superseded by CT-1005-A1/);
+  assert.match(oldBanner.textContent, /effective 2026-11-15/);
+  assert.ok(root.querySelector('[data-testid="create-disabled"]'), 'issue creation is disabled for the old row');
+  assert.equal(root.querySelector('[data-action="create"]'), null);
+  assert.match(root.textContent, /Original clause — superseded/);
+});
+
 test('a cached register still renders with a permission banner instead of a blank screen', async () => {
   const ports = createFakePorts({
     page: { body: REGISTER_HTML, title: 'Contract register 2027' },

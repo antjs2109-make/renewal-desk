@@ -85,16 +85,20 @@ export async function listUpcomingRenewals(ports, payload = {}) {
   }
   const roi = roiLine(dash.roi);
   const undated = dash.rows.filter((r) => r.daysToNotice === null).length;
+  const supersededCount = dash.superseded?.count || 0;
   let rows = dash.rows.filter((r) => r.daysToNotice !== null && r.daysToNotice <= days);
   if (grade) rows = rows.filter((r) => r.grade === grade);
   const tail = undated ? `\n${undated} contract(s) have no notice deadline in the register and are not listed here — they show as "needs checking" in the app.` : '';
+  const supersededNote = supersededCount
+    ? `\nNote: ${supersededCount} superseded register row(s) are excluded — where an old contract and an amendment conflict, the latest effective-date document is the one scored and cited.`
+    : '';
   const cachedNote = dash.fallback ? '\nNote: Confluence access is needed — showing the cached register.' : '';
   if (!rows.length) {
-    return `${roi}\n\nNo renewal${grade ? ` graded ${grade}` : ''} with a notice deadline inside ${days} days, as of ${dash.asOf}.${tail}${cachedNote}`;
+    return `${roi}\n\nNo renewal${grade ? ` graded ${grade}` : ''} with a notice deadline inside ${days} days, as of ${dash.asOf}.${tail}${supersededNote}${cachedNote}`;
   }
   const header = `${rows.length} renewal(s) inside ${days} days, as of ${dash.asOf}:`;
   const body = rows.map((r) => `- ${line(r)}${r.needsChecking ? ' | needs checking' : ''}`).join('\n');
-  return `${roi}\n\n${header}\n${body}${tail}${cachedNote}\n\nSource: ${dash.sync.source === 'sample' ? 'sample data (no register connected)' : dash.sync.message}`;
+  return `${roi}\n\n${header}\n${body}${tail}${supersededNote}${cachedNote}\n\nSource: ${dash.sync.source === 'sample' ? 'sample data (no register connected)' : dash.sync.message}`;
 }
 
 /** get-renewal-risk */
@@ -110,7 +114,14 @@ export async function getRenewalRisk(ports, payload = {}) {
     const parts = [
       roiLine(dash.roi),
       '',
-      `${a.vendor} — ${a.item}: ${a.score}/100 (${a.grade.toUpperCase()}), as of ${detail.asOf}.`,
+      a.superseded
+        ? `${a.vendor} — ${a.item}: SUPERSEDED by ${a.supersededBy} (effective ${a.supersededByEffectiveDate}). This old row is excluded from the score; call get-renewal-risk with ${a.supersededBy}.`
+        : `${a.vendor} — ${a.item}: ${a.score}/100 (${a.grade.toUpperCase()}), as of ${detail.asOf}.`,
+      !a.superseded && (a.effectiveDate || a.supersedes)
+        ? a.supersedes
+          ? `Document: amendment effective ${a.effectiveDate || 'not recorded'} — supersedes ${a.supersedes}.`
+          : `Effective date: ${a.effectiveDate}.`
+        : '',
       a.clause ? `Clause (${a.source?.kind === 'confluence' ? 'Confluence register' : 'Sample register'}): "${a.clause}"` : '',
       hits.length ? 'Why:' : 'No rule fired.',
       ...hits.map((f) => `- ${f.id} ${f.title}: +${f.points} — ${f.detail} [${f.formula}]`),

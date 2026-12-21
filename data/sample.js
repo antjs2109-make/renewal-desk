@@ -1,8 +1,9 @@
 /**
- * Sample mode data: eight contracts that between them cover every rule,
- * every grade, and the 'needs checking' path (CT-1006 has two empty cells).
- * Percent strings and 'Y'/'N' flags are intentionally raw — they go through
- * the same normaliser as a Confluence table row.
+ * Sample mode data: eight scored contracts (covering every rule, every grade and
+ * the 'needs checking' path — CT-1006 has two empty cells) plus one superseded
+ * row (CT-1005) that is replaced by its amendment CT-1005-A1 with a later
+ * effectiveDate. Percent strings and 'Y'/'N' flags are intentionally raw — they
+ * go through the same normaliser as a Confluence table row.
  */
 
 export const sampleContracts = [
@@ -85,11 +86,32 @@ export const sampleContracts = [
     "newTermMonths": 12,
     "renewalDate": "2027-04-01",
     "noticeDeadline": "2027-03-10",
+    "effectiveDate": "2025-12-01",
+    "supersedes": "",
     "autoRenew": "N",
     "penaltyRate": "0%",
     "soleSource": "Y",
     "alternativeSuppliers": 1,
     "clause": "12-month supply at a fixed volume; price renegotiated every 12 months; no auto-renewal."
+  },
+  {
+    "id": "CT-1005-A1",
+    "vendor": "Kolon Plastics",
+    "item": "Engineering resin supply — Amendment No. 1",
+    "currency": "KRW",
+    "currentUnitPrice": 74000000,
+    "newUnitPrice": 72520000,
+    "currentTermMonths": 12,
+    "newTermMonths": 12,
+    "renewalDate": "2027-04-01",
+    "noticeDeadline": "2027-03-10",
+    "effectiveDate": "2026-11-15",
+    "supersedes": "CT-1005",
+    "autoRenew": "N",
+    "penaltyRate": "3%",
+    "soleSource": "Y",
+    "alternativeSuppliers": 1,
+    "clause": "Amendment No. 1 (effective 2026-11-15): the annual price review in the original agreement is replaced by a fixed 12-month price with a 3% cap, and the notice period is 30 days from expiry. This addendum supersedes the corresponding clause of the original supply agreement; all other terms stay in force."
   },
   {
     "id": "CT-1006",
