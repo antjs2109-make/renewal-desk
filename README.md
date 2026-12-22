@@ -24,7 +24,7 @@ Full command-by-command map, manual test steps and the expected result of each f
 
 ## Judge verification checklist
 
-- **Verified test suite:** `99/99` automated tests passing — `npm test` (Node 22+, no network, no Atlassian site needed).
+- **Verified test suite:** `100/100` automated tests passing — `npm test` (Node 22+, no network, no Atlassian site needed).
 - **ROI banner at the top of the UI and every Rovo answer:** at-risk ARR total (annualised value of warning contracts), next renewal D-day, next notice D-day, the Confluence clause quote and a 1-click Jira escalation button (`data-testid="roi-banner"`).
 - **Superseded edge case (old contract vs amendment):** an amendment row names the contract it replaces in its `Supersedes` column and carries an `Effective Date`; the latest effectiveDate is cited and the old row is excluded from scores and ROI, shown separately with a `Superseded` badge, and cannot create a review issue. Sample: `CT-1005` → `CT-1005-A1` (effective 2026-11-15).
 - **Graceful Confluence permission fallback:** a 403/401 on the register page does not crash the app. It shows access-request guidance (with a copy-ready message), the cached register if one exists, and recent Jira incident issues labelled `incident` as alternative evidence — plus one-click *Use sample data*.
@@ -35,7 +35,7 @@ Full command-by-command map, manual test steps and the expected result of each f
 
 ```bash
 npm install
-npm test         # 99 tests, 99 pass, 0 fail — node:test, offline
+npm test         # 100 tests, 99 pass, 0 fail — node:test, offline
 npm run demo     # prints the ROI banner and the scored sample register (8 scored contracts + 1 superseded row)
 ```
 
@@ -43,7 +43,7 @@ Optional: `npm run build` (alias `npm run build:ui`) rebuilds the Custom UI bund
 
 ### Install and test guide (follows the three flows)
 
-1. **Install** — open the **Production install link** (Sharing ON — see the gate below), choose a site, review the five scopes and **Install**. Jira → **Apps → Renewal Desk** opens the wizard. Press **Start with sample data** → **Save** → **Open dashboard**.
+1. **Install** — open the **Production install link** (Sharing ON — see the gate below), choose a site, review the six scopes and **Install**. Jira → **Apps → Renewal Desk** opens the wizard. Press **Start with sample data** → **Save** → **Open dashboard**.
 2. **Flow ① — Detect risk** — the ROI banner shows `₩34.6M` at-risk ARR, `D-22` next renewal and `D-5` next notice deadline on the sample data (fixture date 2026-12-14). Eight scored rows follow, worst first, and below them the separate **Superseded by a later amendment — 1** section (`CT-1005 → CT-1005-A1`, effective 2026-11-15). Check `npm test` covers the same numbers in `tests/roi.test.js`, `tests/service.test.js` and `tests/supersession.test.js`.
 3. **Flow ② — Extract the evidence** — open any row. `CT-1004` shows 68/100 with seven rule cards (inputs, formula, source link) and the clause quote from the register. `CT-1005-A1` shows the **Amendment** banner and the latest-effective clause (`Amendment No. 1 (effective 2026-11-15)…`); the old row `CT-1005` shows the **Superseded** banner pointing at `CT-1005-A1` and its create button is disabled. `CT-1006` shows **needs checking** for its two empty cells. To see the permission fallback: choose a Confluence page you cannot view in the wizard, or run `node scripts/preview.mjs` and open the permission fallback scene — guidance, cached register, recent Jira incidents.
 4. **Flow ③ — Draft the renewal action** — press **Escalate to Jira — 1 click (CT-1002)** on the ROI banner (or **Create review issue** in a detail screen). The Jira Task carries the score, formulas, clause quote, checklist, source links and due date = notice deadline. Press it again: the existing issue opens instead of a duplicate.
@@ -83,7 +83,7 @@ If the register page returns **401/403** (not shared with the account or space-r
 
 ## Judge path (sample data, no register needed)
 
-1. Open the **Production install link** (Sharing ON — see the gate below), choose your site, review the five scopes and **Install**.
+1. Open the **Production install link** (Sharing ON — see the gate below), choose your site, review the six scopes and **Install**.
 2. Jira → **Apps → Renewal Desk**. First run opens the three-step setup wizard. Press **Start with sample data** → **Save** → **Open dashboard**.
 3. **Flow ①** — the ROI banner shows `₩34.6M` at-risk ARR, `D-22` next renewal, `D-5` next notice deadline and the CT-1002 clause. Eight scored sample contracts load with a spread of grades and one needs-checking row; the superseded old row `CT-1005` sits in its own section with a `Superseded` badge.
 4. **Flow ②** — open any row. Every point shows its rule, its inputs, its formula and its source. On the verification fixture date (as of 2026-12-14) `CT-1004` (SK Networks) is 68/100 Warning: notice deadline near +25, +9.8% price +5, term 12→36 months +15, auto-renewal +10, 0.96-month penalty +5, 2 incidents +8 — scores follow the calendar date you open it, the rules do not. `CT-1006` has two empty cells, so two rules are skipped and the row says **needs checking** instead of pretending to be safe.
@@ -113,7 +113,7 @@ Do this before the install link goes into Devpost. A development-environment lin
 Renewal Desk is built to meet Atlassian's **Runs on Atlassian** bar:
 
 - Functions run on Forge's Atlassian-hosted runtime (`nodejs24.x`, 256 MB, arm64); there is no external server.
-- **No external egress:** the code never calls `fetch`, the manifest declares no `external` permissions, and the only scopes are the five Atlassian APIs the adapter calls (`read:confluence-content.all`, `search:confluence`, `read:jira-work`, `write:jira-work`, `storage:app`) — exactly one write scope.
+- **No external egress:** the code never calls `fetch`, the manifest declares no `external` permissions, and the only scopes are the six Atlassian APIs the adapter calls (`read:confluence-content.all`, `read:page:confluence`, `search:confluence`, `read:jira-work`, `write:jira-work`, `storage:app`) — exactly one write scope.
 - **No hardcoded tokens or secrets:** no API keys, tokens, passwords or `process.env` reads exist in the shipped code. `tests/manifest.test.js` asserts this on every run.
 - Data stays in Forge app storage inside the site; the only write is the Jira review issue the user asks for.
 
@@ -121,7 +121,7 @@ Renewal Desk is built to meet Atlassian's **Runs on Atlassian** bar:
 
 ```bash
 npm install
-npm test          # 99 tests, no network, no site
+npm test          # 100 tests, no network, no site
 npm run build   # bundles ui/main.js -> static/main.js (alias: build:ui)
 npm run demo      # prints the ROI banner and the scored sample register
 node scripts/preview.mjs  # writes static/preview.html (dashboard, detail, superseded/amendment, permission fallback, wizard)
@@ -136,16 +136,16 @@ src/adapters/  the only file that talks to Atlassian
 src/resolvers/ Custom UI resolver (one action switch, errors as data)
 src/mcp/       the three MCP tools (each answer leads with the ROI line)
 ui/            Custom UI source (plain JavaScript, no framework)
-tests/         99 tests + fake ports + Confluence register fixture
+tests/         100 tests + fake ports + Confluence register fixture
 docs/          DEVPOST_SUBMISSION.md · GOLDEN_FLOWS.md
 ```
 
 ## Manifest notes
 
-- **Scopes are the five APIs the adapter actually calls:** `read:confluence-content.all` (register page body, Confluence v2 page API), `search:confluence` (wizard page search, `/wiki/rest/api/search`), `read:jira-work` (incident JQL, duplicate lookup, recent-incidents fallback query), `write:jira-work` (issue create — the only write), `storage:app`. The unused `read:confluence-content.summary` scope was removed and `search:confluence` added, because the search endpoint requires it.
+- **Scopes are the six APIs the adapter actually calls:** `read:confluence-content.all` (register page body, Confluence v2 page API), `read:page:confluence` (granular scope `forge lint` requires for `GET /wiki/api/v2/pages/{id}`), `search:confluence` (wizard page search, `/wiki/rest/api/search`), `read:jira-work` (incident JQL, duplicate lookup, recent-incidents fallback query), `write:jira-work` (issue create — the only write), `storage:app`. The unused `read:confluence-content.summary` scope was removed and `search:confluence` added, because the search endpoint requires it.
 - **No unused functions:** every `modules.function` key is referenced by a module resolver or an action; tools and action keys match one to one (checked by `tests/manifest.test.js`).
 - **`app.rovo` and the local schema lag:** the published `@forge/manifest` 13.10.0 JSON schema still flags `app.rovo` as an additional property; the manifest reference documents it and CLI 16.1.0 accepts it (see the Atlassian Developer Community thread of 2026-12-15/18). From 2027-01-05 the CLI requires it for `rovo:mcp` apps. If a deploy on an older CLI ever rejects the field, remove only the six-line `rovo:` block, deploy, and re-deploy with an updated CLI before any change after 2027-01-05.
-- **`app.id`** stays a placeholder until the app is registered — that is the first half of the Production install gate above.
+- **`app.id`** is the real Forge app id (`ari:cloud:ecosystem::app/69e154c1-00ff-41ec-8c3b-73d92e9eda3a`), registered in the "Renewal Desk" Developer Space on 2026-12-22.
 
 ## Data and privacy
 

@@ -69,13 +69,15 @@ test('UI modules point at a resource that exists, and the resolver is a function
 
 test('scopes are the minimum set: read both products, write only Jira issues', () => {
   const scopes = manifest.permissions.scopes;
-  // Exactly the five APIs the adapter calls: register page body (v2 page API),
-  // register page search (/wiki/rest/api/search), incident JQL, issue create,
-  // and app storage. search:confluence is what the search endpoint requires;
-  // read:confluence-content.summary was never called and was removed.
+  // Exactly the APIs the adapter calls: register page body (v2 page API ->
+  // read:page:confluence, the granular scope forge lint requires for
+  // GET /wiki/api/v2/pages/{id}), register page search (/wiki/rest/api/search),
+  // incident JQL, issue create, and app storage. search:confluence is what the
+  // search endpoint requires; read:confluence-content.summary was never called.
   assert.deepEqual([...scopes].sort(), [
     'read:confluence-content.all',
     'read:jira-work',
+    'read:page:confluence',
     'search:confluence',
     'storage:app',
     'write:jira-work'
@@ -101,9 +103,10 @@ test('every declared function, action and module entry is actually used', () => 
 test('adapter calls and declared scopes line up one to one', () => {
   const adapter = readFileSync(new URL('../src/adapters/forgePorts.js', import.meta.url), 'utf8');
   const scopes = manifest.permissions.scopes;
-  // Confluence v2 page body read -> read:confluence-content.all
+  // Confluence v2 page body read -> read:confluence-content.all + granular read:page:confluence
   assert.match(adapter, /\/wiki\/api\/v2\/pages\//);
   assert.ok(scopes.includes('read:confluence-content.all'));
+  assert.ok(scopes.includes('read:page:confluence'));
   // Confluence page search -> search:confluence (not content.summary)
   assert.match(adapter, /\/wiki\/rest\/api\/search/);
   assert.ok(scopes.includes('search:confluence'));
@@ -169,4 +172,20 @@ test('Runs on Atlassian: no external egress and no hardcoded secrets in shipped 
     assert.doesNotMatch(text, /\bfetch\s*\(/, `${rel} calls fetch`);
     for (const pattern of patterns) assert.doesNotMatch(text, pattern, `${rel} matches ${pattern}`);
   }
+});
+
+test('the Forge adapter imports only exports that @forge/api v5 actually provides', () => {
+  const adapter = readFileSync(new URL('../src/adapters/forgePorts.js', import.meta.url), 'utf8');
+  const api = JSON.parse(readFileSync(new URL('../node_modules/@forge/api/package.json', import.meta.url), 'utf8'));
+  // @forge/api is v5: `asUser` is a named export; there is no `api` object.
+  // A wrong import fails only at deploy bundling time, never in this test suite,
+  // so pin it here.
+  assert.match(api.version, /^\^?5\./, `expected @forge/api 5.x, got ${api.version}`);
+  assert.doesNotMatch(adapter, /\bapi\.asUser\b/, 'use the named asUser() export, not api.asUser()');
+  const importLine = adapter.match(/import\s*\{([^}]+)\}\s*from\s*'@forge\/api'/);
+  assert.ok(importLine, 'adapter imports from @forge/api');
+  const names = importLine[1].split(',').map((s) => s.trim());
+  assert.ok(names.includes('asUser'));
+  assert.ok(names.includes('route'));
+  assert.ok(names.includes('storage'));
 });

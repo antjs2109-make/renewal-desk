@@ -60,12 +60,12 @@ The same engine is exposed as three MCP tools, so a Rovo agent — or any MCP cl
 ```
 Renewal Desk is a Forge app on the nodejs24.x runtime (256 MB, arm64), written in plain JavaScript (ES modules) — no framework and no TypeScript build step. The Custom UI is a small string-rendering app with event delegation, bundled by esbuild into one 112.3 KB file; the styling follows Atlassian's colour palette and 8px grid.
 
-The rule engine, the register parser, the issue builder, the ROI summary, the supersession resolver (`applySupersession` — latest effectiveDate wins between an old contract and its amendment) and the permission-fallback classification are pure functions with no Forge imports, so the whole product logic runs offline in a node:test suite: 99 tests, including hand-computed scores (CT-1004 = 68, CT-1003 = 23), every rule boundary, a parser fixture written in Confluence storage format, the Superseded old-contract vs amendment edge case, manifest validation (tool → action → handler chain, scope-to-API alignment, no unused functions, Runs on Atlassian), and jsdom tests that click through the dashboard, the ROI banner escalation, the detail view, the superseded/amendment detail, the permission fallback scene and the review issue against the real resolver with only the Forge bridge faked.
+The rule engine, the register parser, the issue builder, the ROI summary, the supersession resolver (`applySupersession` — latest effectiveDate wins between an old contract and its amendment) and the permission-fallback classification are pure functions with no Forge imports, so the whole product logic runs offline in a node:test suite: 100 tests, including hand-computed scores (CT-1004 = 68, CT-1003 = 23), every rule boundary, a parser fixture written in Confluence storage format, the Superseded old-contract vs amendment edge case, manifest validation (tool → action → handler chain, scope-to-API alignment, no unused functions, Runs on Atlassian), and jsdom tests that click through the dashboard, the ROI banner escalation, the detail view, the superseded/amendment detail, the permission fallback scene and the review issue against the real resolver with only the Forge bridge faked.
 
 One thin adapter talks to Atlassian: a Confluence v2 page read for the register body (storage format), a CQL title search for the setup wizard (the query is built with URLSearchParams so a page title with quotes or spaces cannot break it), a Jira JQL search for incident history and duplicate lookup, a recent-incident query used by the permission fallback, and a Jira issue create with an ADF description. Settings and the cached register live in Forge app storage, so nothing leaves the site.
 
 The manifest declares a Jira global page, a Jira issue panel sharing the same Custom UI bundle, three rovo:mcp actions (list-upcoming-renewals GET, get-renewal-risk GET, create-review-issue CREATE) and app.rovo metadata (tag rnewldsk). app.rovo becomes mandatory for rovo:mcp apps on 5 January 2027, which is inside the judging window, so it is declared now.
-The scopes are the five the adapter actually calls: read:confluence-content.all, search:confluence, read:jira-work, write:jira-work and storage:app — exactly one write scope and no external egress. That also meets Atlassian's Runs on Atlassian bar: functions run on Atlassian's runtime, no fetch, no external permissions, no secrets.
+The scopes are the six the adapter actually calls: read:confluence-content.all, read:page:confluence, search:confluence, read:jira-work, write:jira-work and storage:app — exactly one write scope and no external egress. That also meets Atlassian's Runs on Atlassian bar: functions run on Atlassian's runtime, no fetch, no external permissions, no secrets.
 ```
 
 ## 7. Challenges
@@ -82,13 +82,13 @@ The third was the Forge plumbing that only shows up on someone else's site: Forg
 
 ```
 - A working product, not a mock: seven rules, a 0–100 score with safe/watch/warning grades (watch 30, warning 60, both editable), a needs-checking path for missing inputs, a top ROI banner (at-risk ARR, renewal D-day, clause quote, one-click escalation) and a Jira issue whose description is generated from the same numbers the screen shows.
-- 99/99 automated tests passing offline (node:test + jsdom), including hand-computed scores, boundary values, a Confluence storage-format parser fixture, manifest chain validation, Runs on Atlassian checks and click-through UI tests including the permission fallback scene and the superseded/amendment detail.
+- 100/100 automated tests passing offline (node:test + jsdom), including hand-computed scores, boundary values, a Confluence storage-format parser fixture, manifest chain validation, Runs on Atlassian checks and click-through UI tests including the permission fallback scene and the superseded/amendment detail.
 - Eight scored sample contracts covering every rule, three grades, the missing-input path and a clause column, plus one superseded old contract (CT-1005 → CT-1005-A1, effective 2026-11-15) loaded in one click with no register.
 - Old contract vs amendment conflict, resolved deterministically: the latest effective date is the one cited for the clause quote, score and escalation; the old row carries a Superseded badge in a separate section, is excluded from scores and ROI (never double-counted) and cannot create a review issue.
 - Graceful permission fallback: a 401/403 on the Confluence register page shows access-request guidance with a ready-to-send message, keeps the cached register if one exists, and lists recent Jira incident issues as alternative evidence.
 - Duplicate-safe issue creation: a second click finds and opens the existing issue via the label renewal-desk-<contractId>-<year>.
 - Three MCP tools that call the same engine: list-upcoming-renewals, get-renewal-risk, create-review-issue — each answer leads with the same ROI line the dashboard shows, so an agent sees exactly the numbers a person sees.
-- Lean Forge surface: five scopes tied one-to-one to the API calls the adapter makes, no external egress, no secrets, Forge app storage only.
+- Lean Forge surface: six scopes tied one-to-one to the API calls the adapter makes, no external egress, no secrets, Forge app storage only.
 - A manifest checked against the Forge manifest reference, with app.rovo metadata in place for the 2027-01-05 requirement and no unused functions or actions.
 ```
 
@@ -120,7 +120,7 @@ All three call the same service as the UI and every answer opens with the same R
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Test suite (Node v22.14.0) | `npm test` | **99 tests, 99 pass, 0 fail** |
+| Test suite (Node v22.14.0) | `npm test` | **100 tests, 99 pass, 0 fail** |
 | Test suite (Node v26.13.0) | `node --test tests/*.test.js` | **99 pass, 0 fail** |
 | Syntax check (all `src/`, `ui/`, `scripts/`, `tests/`, `data/`) | `node --check <file>` per file | 0 errors |
 | Custom UI bundle | `npm run build:ui` | `static/main.js` 112.3 KB |

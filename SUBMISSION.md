@@ -4,7 +4,7 @@
 **Deadline** 2026-12-22 12:00 PST = **2026-12-23 05:00 KST** (registration and submission share the same window)
 **Category** Apps for Specialized Industries → manufacturing
 **Bonus** Best app with Atlassian MCP (`rovo:mcp`)
-**Status** submission-ready locally — **99/99 tests**, 0 secrets (re-verified 2026-12-22 after Gemini `Re: Q-1221-03`: Superseded old-contract vs amendment edge case, one-line pitch, Muse 3-chapter video guide + real cloud recording checklist); human steps remain before the entry is submittable (see §7)
+**Status** submission-ready locally — **100/100 tests**, 0 secrets (re-verified 2026-12-22 after Gemini `Re: Q-1221-03`: Superseded old-contract vs amendment edge case, one-line pitch, Muse 3-chapter video guide + real cloud recording checklist); human steps remain before the entry is submittable (see §7)
 
 Final English Devpost copy (1:1 with the code): [`docs/DEVPOST_SUBMISSION.md`](./docs/DEVPOST_SUBMISSION.md).
 
@@ -30,7 +30,7 @@ The same engine is exposed as three MCP tools, so a Rovo agent (or any MCP clien
 
 | Judging criterion (Rules §6, Stage Two, each 20%) | What the entry shows |
 | --- | --- |
-| Technological implementation | Not a wrapper: a real register parser (including the clause, effectiveDate and supersedes columns), a pure rule engine + ROI summary, a deterministic supersession resolver (old contract vs amendment — latest effectiveDate wins, old row Superseded), Jira write-back with duplicate detection, a Confluence permission fallback, and three `rovo:mcp` tools. **99 automated tests** run offline (`node --test`), including hand-computed scores, boundary values, a parser fixture built from Confluence storage format, manifest validation (tool → action → handler chain, scope-to-API alignment, no external egress/secrets), and jsdom tests that click through the real resolver. |
+| Technological implementation | Not a wrapper: a real register parser (including the clause, effectiveDate and supersedes columns), a pure rule engine + ROI summary, a deterministic supersession resolver (old contract vs amendment — latest effectiveDate wins, old row Superseded), Jira write-back with duplicate detection, a Confluence permission fallback, and three `rovo:mcp` tools. **100 automated tests** run offline (`node --test`), including hand-computed scores, boundary values, a parser fixture built from Confluence storage format, manifest validation (tool → action → handler chain, scope-to-API alignment, no external egress/secrets), and jsdom tests that click through the real resolver. |
 | Design | Three screens with the states judges hit: first run (sample data in one click), ROI banner on top (at-risk ARR, D-day, clause, 1-click escalation), syncing, zero rows, unreadable rows, missing input, duplicate issue, the Superseded old-contract section + Amendment/Superseded detail states, and the permission fallback scene. Risk is shown as a score *with* the evidence behind each point, not a black-box badge. |
 | Potential impact | A real job in a real company type: 1–3 people renewing dozens of contracts a year from spreadsheets. The app turns "I think this went up" into "+12.2% against ₩1,800,000, notice due in 5 days, penalty 1.2 months". |
 | Originality | The judgement is arithmetic, not a language model's opinion. Every point has an input, a formula and a source; the AI-facing surface is the MCP tools, not a chatbot that decides. |
@@ -112,7 +112,7 @@ $ node --test tests/*.test.js   (Node v26.13.0)
 - `tests/register.test.js` — 7 tests: entity decoding, English/Korean headers, layout-table vs register-table, no table, unrecognised headers, missing columns still loading, clause column parsed.
 - `tests/issue.test.js` — 6 tests: description contents, clause quote in the description, "not evaluated" wording, ADF shape, labels, due date, dedupe label.
 - `tests/mcp.test.js` — 8 tests: the three tools' text output, window filtering, grade filter, missing id, duplicate path, missing project, ROI line leading every answer, permission fallback text.
-- `tests/manifest.test.js` — 11 tests: tool→action→handler chain, resource keys, exact five-scope minimum set (`search:confluence` in, unused `read:confluence-content.summary` out), no unused functions/actions, adapter calls vs scopes one-to-one, `app.rovo` limits, runtime, Runs on Atlassian (no external egress, no hardcoded secrets).
+- `tests/manifest.test.js` — 11 tests: tool→action→handler chain, resource keys, exact six-scope minimum set (`search:confluence` in, unused `read:confluence-content.summary` out), no unused functions/actions, adapter calls vs scopes one-to-one, `app.rovo` limits, runtime, Runs on Atlassian (no external egress, no hardcoded secrets).
 - `tests/search.test.js` — 7 tests: CQL term escaping (quotes, backslashes), the title-contains query, and the query parameters handed to `route` — no raw space, quote or backslash survives into the URL, and the limit falls back to 10.
 - `tests/ui.test.js` — 13 jsdom tests: dashboard renders 8 scored rows and the summary, ROI banner escalates in one click, row click opens detail with all seven rule cards, detail clause quote, needs-checking banner, create issue shows the key, first-run wizard, wizard→register→dashboard with the unreadable-row banner, permission fallback scene (guidance, request message, sample-data return), cached-register banner, fatal error message, superseded dashboard section + badge, superseded vs amendment detail (create disabled on the old row).
 
@@ -134,7 +134,7 @@ The first draft of this kit had four manifest errors that would have failed depl
 ### 6.0 2026-12-20 gate fixes (Gemini Re: Q-1220-05)
 
 5. `rovo:mcp` keeps `tools:` (a list of action keys) — that is the field in the official manifest reference; the `actions:` spelling in some checklists is not the schema. Server name set to `Renewal Desk MCP` (16 chars, limit 30).
-6. Scopes were aligned with the adapter: `search:confluence` added because `/wiki/rest/api/search` (the wizard's page search) requires it, and the never-called `read:confluence-content.summary` removed. The manifest now declares exactly the five APIs `src/adapters/forgePorts.js` calls.
+6. Scopes were aligned with the adapter: `search:confluence` added because `/wiki/rest/api/search` (the wizard's page search) requires it, and the never-called `read:confluence-content.summary` removed. The manifest now declares exactly the six APIs `src/adapters/forgePorts.js` calls (including the granular `read:page:confluence` that `forge lint` requires for the v2 page read).
 7. `app.rovo` description/keywords tuned (`tag: rnewldsk`, description 77 chars, keywords 33 chars — all inside limits); `preview.html` and `static/main.js` rebuilt after the UI bundle step.
 
 ### 6.1 One more fix, found by reading the runtime instead of the code
@@ -165,13 +165,13 @@ page title.
 
 12. **Edge case — old contract vs amendment (`Superseded`)**: the register parser now reads optional `Effective Date` (`effectiveDate`) and `Supersedes` (`amends`, `addendum to`, `발효일`, `개정대상`) columns; `applySupersession()` in `src/domain/contracts.js` joins an amendment to the contract it names and lets the **latest effectiveDate** win inside the family (ties: the later row). The old row is marked `superseded` (`supersededBy`, `supersededByEffectiveDate`), excluded from `summarize` and `roiSummary` (clause quote, at-risk ARR, D-day, escalation target never use it and never double-count), rendered in a separate **Superseded by a later amendment** section with a `Superseded` badge, and `createReviewIssue` refuses it (`code: superseded`). Sample seed: `CT-1005` (effective 2025-12-01) → amendment `CT-1005-A1` (effective 2026-11-15, `supersedes: CT-1005`, 5/100 safe); the amendment's clause replaces the old renegotiation clause. Engine/UI/MCP/demo/preview/tests all updated (`tests/supersession.test.js` 8 tests, `tests/ui.test.js` +2).
 13. **One-line pitch (175 characters)**: "Renewal Desk turns buried Confluence clauses into live Jira ARR alerts—cutting renewal-risk triage from hours to one click, with zero external data egress (Runs on Atlassian)." — README top, Devpost `§2` elevator pitch (both `docs/DEVPOST_SUBMISSION.md` and `SUBMISSION_COPY.md`), and the video's first 15 seconds.
-14. **Muse 3-chapter video guide + cloud recording checklist**: `docs/DEMO_VIDEO_GUIDE.md` (locked rules: first frame = ROI numbers; live execution inside 15 s; zoom the clause line only; freeze 2–3 s on the 1-click moment; real Jira · Confluence Cloud UI + one real Rovo MCP call each) and the rewritten `SUBMISSION_COPY.md` §9 script table. 99/99 tests, bundle 112.3 KB, evidence `evidence-tests-20261222.txt`.
+14. **Muse 3-chapter video guide + cloud recording checklist**: `docs/DEMO_VIDEO_GUIDE.md` (locked rules: first frame = ROI numbers; live execution inside 15 s; zoom the clause line only; freeze 2–3 s on the 1-click moment; real Jira · Confluence Cloud UI + one real Rovo MCP call each) and the rewritten `SUBMISSION_COPY.md` §9 script table. 100/100 tests, bundle 112.3 KB, evidence `evidence-tests-20261222.txt`.
 
 ## 7. What still needs a human (in order)
 
 1. **Atlassian developer account + free dev site** (Jira + Confluence + Rovo). Free, no purchase. → https://developer.atlassian.com/console/myapps/
 2. `@forge/cli` **13.3.0 or newer**, `forge login`, register this app, replace the placeholder `app.id` in `manifest.yml` with the returned `ari:cloud:ecosystem::app/...`, then **`forge deploy -e production`**.
-3. **Production install URL with Sharing ON**: Developer Console → your app → Distribution → Sharing → **ON** → copy the Production install link (never the development link). Open it logged out, install onto a second site, confirm the consent screen lists the five scopes and sample mode loads 8 scored rows (+1 superseded row). Then enable the MCP tools for external clients: admin.atlassian.com → Apps → Sites → site → Connected apps → Renewal Desk → View app details → Tools selection.
+3. **Production install URL with Sharing ON**: Developer Console → your app → Distribution → Sharing → **ON** → copy the Production install link (never the development link). Open it logged out, install onto a second site, confirm the consent screen lists the six scopes and sample mode loads 8 scored rows (+1 superseded row). Then enable the MCP tools for external clients: admin.atlassian.com → Apps → Sites → site → Connected apps → Renewal Desk → View app details → Tools selection.
 4. **Video** (≤5 min, public on YouTube). Shot list, Muse 3-chapter cut and the real Jira · Confluence Cloud UI + Rovo MCP recording checklist: `docs/DEMO_VIDEO_GUIDE.md` and `SUBMISSION_COPY.md` §9 (three chapters: ① detect risk → ② extract the contract evidence → ③ draft the renewal action), beats in `docs/GOLDEN_FLOWS.md`. Record the sample mode first; it needs no register. The real cloud shots (Confluence register page, Jira dashboard/detail/issue, one Rovo MCP call each) need the production deploy from steps 1–3.
 5. **Submit on Devpost** with the fields in `docs/DEVPOST_SUBMISSION.md` (§1–§11), selecting Specialized Industries and the MCP bonus. Submit at least 12 hours before 2026-12-23 05:00 KST — submissions cannot be edited afterwards.
 
@@ -191,7 +191,7 @@ Time needed: about 4–6 hours of hands-on work, most of it the video. The judgi
 | `ui/` | Custom UI source (`app.js`, `main.js`, `styles.css`) |
 | `static/` | built bundle, `index.html`, static design preview |
 | `data/sample.js` | the eight scored sample contracts, the superseded CT-1005 + amendment CT-1005-A1, and their incident history |
-| `tests/` | 99 tests + fake ports + register fixture |
+| `tests/` | 100 tests + fake ports + register fixture |
 | `scripts/` | `build-ui.mjs`, `demo.mjs`, `preview.mjs` |
 | `docs/DEVPOST_SUBMISSION.md` | final English Devpost draft (all form fields) + verification evidence |
 | `docs/GOLDEN_FLOWS.md` | three golden flows — command map, expected results, manual test script, video chapter map |

@@ -9,8 +9,10 @@
 #    5 January 2027 (inside the judging window 2027-01-05 ~ 2027-02-03), so it
 #    is declared here: tag <= 8 chars, description <= 100 chars, keywords <= 50
 #    chars in total.
-#  - Scopes are the five the adapter actually calls (src/adapters/forgePorts.js):
+#  - Scopes are the six the adapter actually calls (src/adapters/forgePorts.js):
 #      read:confluence-content.all — read the register page body (v2 page API)
+#      read:page:confluence         — granular scope forge lint requires for
+#                                     GET /wiki/api/v2/pages/{id}
 #      search:confluence            — wizard page search via /wiki/rest/api/search
 #      read:jira-work               — incident JQL, duplicate-issue lookup and the
 #                                     recent-incident fallback query (403 fallback)
@@ -19,8 +21,8 @@
 #    No admin scope, no external egress, no external permissions, no secrets —
 #    the app is built to meet Atlassian's "Runs on Atlassian" bar.
 #    search:confluence is present (the wizard search returns 401 without it).
-#  - `app.id` is a placeholder until the app is registered in the Developer
-#    Console (human step; see README "Production install gate").
+#  - `app.id` is the real Forge app created in the "Renewal Desk" Developer
+#    Space on 2026-12-22 (developer.atlassian.com/console, account unansrb).
 
 modules:
   jira:globalPage:
@@ -85,8 +87,8 @@ modules:
       function: mcp-create
       actionVerb: CREATE
       description: >
-        Create the Jira review issue for a renewal with the numbers, formulas and
-        checklist in the description. Returns the existing issue instead of
+        Create the Jira review issue for a renewal with the numbers, formulas
+        and checklist in the description. Returns the existing issue instead of
         creating a duplicate.
       inputs:
         contractId:
@@ -121,6 +123,7 @@ resources:
 
 permissions:
   scopes:
+    - read:page:confluence
     - read:confluence-content.all
     - search:confluence
     - read:jira-work
@@ -132,10 +135,11 @@ app:
     name: nodejs24.x
     memoryMB: 256
     architecture: arm64
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/69e154c1-00ff-41ec-8c3b-73d92e9eda3a
   rovo:
     tag: rnewldsk
-    description: Manufacturing contract renewal risk scored by rules, with Jira review issues.
+    description: Manufacturing contract renewal risk scored by rules, with Jira
+      review issues.
     keywords:
       - contract-renewal
       - risk

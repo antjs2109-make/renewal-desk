@@ -6,7 +6,7 @@
  * Tests never import this module; they pass fakes with the same methods.
  */
 
-import { api, route, storage } from '@forge/api';
+import { asUser, route, storage } from '@forge/api';
 import { searchParams } from '../domain/search.js';
 
 const SEARCH_LIMIT = 50;
@@ -64,7 +64,7 @@ export function createForgePorts(context = {}) {
 
     async getPage(pageId) {
       const data = await asUserJson(
-        api.asUser().requestConfluence(route`/wiki/api/v2/pages/${pageId}?body-format=storage`)
+        asUser().requestConfluence(route`/wiki/api/v2/pages/${pageId}?body-format=storage`)
       );
       return {
         id: String(data.id),
@@ -79,7 +79,7 @@ export function createForgePorts(context = {}) {
       // a hand-built query string would be double-encoded, and a raw one lets a
       // title with a quote in it break the search.
       const data = await asUserJson(
-        api.asUser().requestConfluence(route`/wiki/rest/api/search?${searchParams(query, 10)}`)
+        asUser().requestConfluence(route`/wiki/rest/api/search?${searchParams(query, 10)}`)
       );
       return (data.results || []).map((r) => ({
         id: String(r.content?.id || r.id),
@@ -96,7 +96,7 @@ export function createForgePorts(context = {}) {
         const jql = `labels = incident AND created >= -365d AND text ~ "${name}" ORDER BY created DESC`;
         try {
           const data = await asUserJson(
-            api.asUser().requestJira(route`/rest/api/3/search/jql`, {
+            asUser().requestJira(route`/rest/api/3/search/jql`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
               body: JSON.stringify({ jql, maxResults: SEARCH_LIMIT, fields: ['summary'] })
@@ -119,7 +119,7 @@ export function createForgePorts(context = {}) {
       const jql = 'labels = incident AND created >= -365d ORDER BY created DESC';
       try {
         const data = await asUserJson(
-          api.asUser().requestJira(route`/rest/api/3/search/jql`, {
+          asUser().requestJira(route`/rest/api/3/search/jql`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
             body: JSON.stringify({ jql, maxResults: 10, fields: ['summary'] })
@@ -139,7 +139,7 @@ export function createForgePorts(context = {}) {
       const jql = `project = "${projectKey}" AND labels = "${label}" ORDER BY created DESC`;
       try {
         const data = await asUserJson(
-          api.asUser().requestJira(route`/rest/api/3/search/jql`, {
+          asUser().requestJira(route`/rest/api/3/search/jql`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
             body: JSON.stringify({ jql, maxResults: 1, fields: ['summary', 'status'] })
@@ -164,7 +164,7 @@ export function createForgePorts(context = {}) {
       if (draft.duedate) fields.duedate = draft.duedate;
       if (draft.assigneeId) fields.assignee = { accountId: draft.assigneeId };
       const data = await asUserJson(
-        api.asUser().requestJira(route`/rest/api/3/issue`, {
+        asUser().requestJira(route`/rest/api/3/issue`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify({ fields })
